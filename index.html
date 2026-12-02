@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>3D GOMOKU · 1:1 대국 및 실시간 관전</title>
+<title>3D GOMOKU 3P · 흑·백·파란돌 3인 오목 & 채팅</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -16,7 +16,6 @@
     --border: #cbd5e1;
     --text: #0f172a;
     --accent: #2563eb;
-    --gold: #d97706;
   }
   * {
     box-sizing: border-box;
@@ -58,7 +57,7 @@
 
   .lobby {
     width: 100%;
-    max-width: 1040px;
+    max-width: 1080px;
     background: var(--white);
     border: 1px solid var(--border);
     border-top: none;
@@ -93,10 +92,10 @@
 
   .main-wrap {
     width: 100%;
-    max-width: 1040px;
+    max-width: 1080px;
     padding: 10px 12px;
     display: grid;
-    grid-template-columns: 1fr 300px;
+    grid-template-columns: 1fr 330px;
     gap: 12px;
     align-items: start;
   }
@@ -108,7 +107,7 @@
   }
   #canvasWrap {
     width: 100%;
-    height: 540px;
+    height: 560px;
     background: #0f172a;
     border: 2px solid var(--navy);
     position: relative;
@@ -147,28 +146,28 @@
     padding: 12px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
   }
   .panel-title {
     font-size: 13px;
     font-weight: 800;
     color: var(--navy);
-    padding-bottom: 6px;
+    padding-bottom: 5px;
     border-bottom: 2px solid var(--navy);
     display: flex;
     justify-content: space-between;
     align-items: center;
   }
 
-  /* 역할 선택 3버튼 그리드 */
+  /* 4버튼 자리 선택 그리드: 흑 / 백 / 파랑 / 관전 */
   .role-selector {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 6px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
   }
   .role-btn {
-    padding: 9px 4px;
-    font-size: 12px;
+    padding: 7px 3px;
+    font-size: 11px;
     font-weight: 800;
     background: #f8fafc;
     color: var(--navy);
@@ -176,10 +175,10 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 3px;
+    gap: 2px;
   }
   .role-btn small {
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 600;
     color: #64748b;
   }
@@ -200,7 +199,7 @@
   .player-card {
     border: 1px solid var(--border);
     background: #f8fafc;
-    padding: 8px 10px;
+    padding: 6px 10px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -213,44 +212,92 @@
   }
   .stone-icon {
     display: inline-block;
-    width: 13px;
-    height: 13px;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
     margin-right: 6px;
     vertical-align: middle;
   }
   .stone-black { background: #111827; border: 1px solid #000; }
   .stone-white { background: #ffffff; border: 1.5px solid #475569; }
+  .stone-blue  { background: #2563eb; border: 1px solid #1d4ed8; }
 
   .stat-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    gap: 6px;
   }
   .stat-box {
     background: #f8fafc;
     border: 1px solid var(--border);
-    padding: 8px;
+    padding: 6px 8px;
     font-size: 11px;
   }
-  .stat-box strong { font-size: 14px; color: var(--navy); }
+  .stat-box strong { font-size: 13px; color: var(--navy); }
+
+  /* 채팅창 영역 */
+  .chat-box {
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+  }
+  .chat-messages {
+    height: 135px;
+    overflow-y: auto;
+    padding: 7px 8px;
+    font-size: 11px;
+    line-height: 1.45;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .chat-msg {
+    padding: 4px 6px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    word-break: break-word;
+  }
+  .chat-msg.mine {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+  }
+  .chat-sender {
+    font-weight: 800;
+    color: var(--navy);
+    margin-right: 4px;
+  }
+  .chat-input-row {
+    display: flex;
+    border-top: 1px solid var(--border);
+    background: #ffffff;
+  }
+  .chat-input-row input {
+    flex: 1;
+    border: none;
+    padding: 7px 8px;
+    font-size: 12px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .chat-input-row button {
+    border: none;
+    border-left: 1px solid var(--navy);
+    padding: 7px 11px;
+    font-size: 12px;
+  }
 
   .move-log {
-    height: 145px;
+    height: 78px;
     overflow-y: auto;
     border: 1px solid var(--border);
     background: #f8fafc;
     padding: 6px 8px;
     font-size: 11px;
-    line-height: 1.55;
-  }
-  .help-text {
-    font-size: 11px;
-    color: #475569;
-    line-height: 1.45;
-    background: #f1f5f9;
-    padding: 8px;
-    border: 1px solid var(--border);
+    line-height: 1.5;
   }
 
   .modal-bg {
@@ -273,7 +320,7 @@
   .modal-box h2 { font-size: 22px; margin-bottom: 8px; color: var(--navy); }
   .modal-box p { font-size: 13px; color: #475569; margin-bottom: 16px; }
 
-  @media (max-width: 820px) {
+  @media (max-width: 840px) {
     .main-wrap { grid-template-columns: 1fr; }
     #canvasWrap { height: 420px; }
   }
@@ -282,7 +329,7 @@
 <body>
 
 <header>
-  <h1>3D GOMOKU · 1:1 대국 & 실시간 관전</h1>
+  <h1>3D GOMOKU 3P · 흑·백·파란돌 3인 오목</h1>
   <div class="badge" id="roleBadge">연결 준비 중...</div>
 </header>
 
@@ -293,14 +340,14 @@
   </div>
   <div style="display:flex; gap:6px;">
     <button class="btn-accent" id="resetGameBtn" onclick="requestResetGame()">새 대국 시작</button>
-    <button class="btn-outline" id="soloBtn" onclick="startLocalSolo()">혼자 연습(흑/백)</button>
+    <button class="btn-outline" id="soloBtn" onclick="startLocalSolo()">혼자 3인 연습</button>
   </div>
 </div>
 
 <div class="main-wrap">
   <div class="board-card">
     <div id="canvasWrap">
-      <div class="turn-banner" id="turnBanner">우측에서 흑·백·관전 자리를 선택하세요</div>
+      <div class="turn-banner" id="turnBanner">흑·백·파란돌·관전 중 자리를 선택하세요</div>
       <div class="cam-bar">
         <button onclick="setCameraPreset('top')">위에서 보기</button>
         <button onclick="setCameraPreset('angle')">3D 기본 시점</button>
@@ -310,7 +357,7 @@
 
   <div class="side-panel">
     <div class="panel-title">
-      <span>자리 선택 (흑 / 백 / 관전)</span>
+      <span>자리 선택 (3인 대국 / 관전)</span>
       <span id="totalUserText" style="font-size:11px; color:#2563eb;">접속 1명</span>
     </div>
 
@@ -323,19 +370,27 @@
         <span>○ 백돌</span>
         <small id="subWhite">빈자리</small>
       </button>
+      <button class="role-btn" id="btnPickBlue" onclick="selectRole('BLUE')">
+        <span>🔵 파랑</span>
+        <small id="subBlue">빈자리</small>
+      </button>
       <button class="role-btn selected" id="btnPickSpec" onclick="selectRole('SPECTATOR')">
         <span>👁 관전</span>
-        <small id="subSpec">0명 관전</small>
+        <small id="subSpec">0명</small>
       </button>
     </div>
 
     <div class="player-card" id="cardBlack">
-      <span><i class="stone-icon stone-black"></i>흑돌 (선공)</span>
+      <span><i class="stone-icon stone-black"></i>흑돌 (1순서)</span>
       <span id="statusBlack">빈자리</span>
     </div>
     <div class="player-card" id="cardWhite">
-      <span><i class="stone-icon stone-white"></i>백돌 (후공)</span>
+      <span><i class="stone-icon stone-white"></i>백돌 (2순서)</span>
       <span id="statusWhite">빈자리</span>
+    </div>
+    <div class="player-card" id="cardBlue">
+      <span><i class="stone-icon stone-blue"></i>파란돌 (3순서)</span>
+      <span id="statusBlue">빈자리</span>
     </div>
 
     <div class="stat-grid">
@@ -348,17 +403,24 @@
     </div>
 
     <div class="panel-title">
+      <span>실시간 채팅 (대국자 · 관전자)</span>
+      <span style="font-size:10px; color:#64748b;">전체 공유</span>
+    </div>
+    <div class="chat-box">
+      <div class="chat-messages" id="chatMessages">
+        <div style="color:#64748b;">플레이어와 관전자가 자유롭게 메시지를 보낼 수 있습니다.</div>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="chatInput" maxlength="120" placeholder="메시지 입력 후 Enter..." onkeydown="if(event.key==='Enter') sendChat()">
+        <button onclick="sendChat()">전송</button>
+      </div>
+    </div>
+
+    <div class="panel-title">
       <span>착수 기보 (최신순)</span>
-      <span style="font-size:10px; color:#64748b;">15×15 표준판</span>
+      <span style="font-size:10px; color:#64748b;">15×15</span>
     </div>
     <div class="move-log" id="moveLog">대국이 시작되면 좌표가 기록됩니다.</div>
-
-    <div class="help-text">
-      <strong>참여 및 관전 안내</strong><br>
-      · 입장 후 상단 버튼에서 <strong>흑돌</strong> 또는 <strong>백돌</strong>을 선택하면 대국에 참여합니다.<br>
-      · 이미 자리가 차 있으면 <strong>관전</strong> 버튼으로 실시간 중계를 볼 수 있습니다.<br>
-      · 착수: 교차점 클릭 / 시점 회전: 드래그 & 휠 줌
-    </div>
   </div>
 </div>
 
@@ -379,29 +441,34 @@ const CELL_SIZE = 1.0;
 const HALF_SPAN = ((BOARD_SIZE - 1) * CELL_SIZE) / 2;
 const COL_LABELS = 'ABCDEFGHIJKLMNO';
 
-// 게임 상태
+const COLOR_META = {
+  1: { role: 'BLACK', label: '흑돌(1순서)', short: '● 흑', hex: 0x111827, ghostHex: 0x1e293b },
+  2: { role: 'WHITE', label: '백돌(2순서)', short: '○ 백', hex: 0xf8fafc, ghostHex: 0xffffff },
+  3: { role: 'BLUE',  label: '파란돌(3순서)', short: '🔵 파랑', hex: 0x2563eb, ghostHex: 0x60a5fa }
+};
+
 let board = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(0));
-let currentTurn = 1; // 1: 흑, 2: 백
+let currentTurn = 1;
 let gameOver = false;
 let isLocalSolo = false;
 let moveHistory = [];
 let winningCells = [];
+let chatHistory = [];
 
-// 네트워크 및 자리 배정 상태
+// 네트워크 및 자리 배정
 let peer = null;
 let myPeerId = '';
 const roomParam = new URLSearchParams(window.location.search).get('room');
 const isHost = !roomParam;
 
-// Host가 관리하는 단일 진실 소스(Source of Truth)
 let blackPeerId = null;
 let whitePeerId = null;
-const guestConns = new Map(); // peerId -> DataConnection
+let bluePeerId  = null;
+const guestConns = new Map();
 let hostConn = null;
 
-// 클라이언트 측 캐시 상태
-let myRole = 'SPECTATOR'; // 'BLACK' | 'WHITE' | 'SPECTATOR'
-let syncedSeats = { blackId: null, whiteId: null, totalUsers: 1 };
+let myRole = 'SPECTATOR';
+let syncedSeats = { blackId: null, whiteId: null, blueId: null, totalUsers: 1 };
 
 // ================= Three.js 3D 바둑판 구성 =================
 const container = document.getElementById('canvasWrap');
@@ -434,9 +501,7 @@ function setCameraPreset(mode) {
 }
 setCameraPreset('angle');
 
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.62);
-scene.add(ambientLight);
-
+scene.add(new THREE.AmbientLight(0xffffff, 0.62));
 const dirLight = new THREE.DirectionalLight(0xffffff, 0.78);
 dirLight.position.set(10, 20, 12);
 dirLight.castShadow = true;
@@ -498,9 +563,12 @@ scene.add(hitPlane);
 const stoneGeo = new THREE.SphereGeometry(0.43, 28, 20);
 stoneGeo.scale(1, 0.52, 1);
 
-const blackStoneMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.25, metalness: 0.15 });
-const whiteStoneMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.22, metalness: 0.05 });
-const winStoneMat   = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, roughness: 0.25 });
+const stoneMaterials = {
+  1: new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.25, metalness: 0.15 }),
+  2: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.22, metalness: 0.05 }),
+  3: new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.24, metalness: 0.12 })
+};
+const winStoneMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, roughness: 0.25 });
 
 const ghostStone = new THREE.Mesh(
   stoneGeo,
@@ -532,7 +600,8 @@ function worldToGrid(x, z) {
 
 function renderStoneMesh(r, c, color) {
   if (stoneMeshes[r][c]) scene.remove(stoneMeshes[r][c]);
-  const mesh = new THREE.Mesh(stoneGeo, color === 1 ? blackStoneMat : whiteStoneMat);
+  const mat = stoneMaterials[color] || stoneMaterials[1];
+  const mesh = new THREE.Mesh(stoneGeo, mat);
   const { x, z } = gridToWorld(r, c);
   mesh.position.set(x, 0.21, z);
   mesh.castShadow = true;
@@ -570,13 +639,18 @@ function getHitGrid(clientX, clientY) {
   return hits.length > 0 ? worldToGrid(hits[0].point.x, hits[0].point.z) : null;
 }
 
+function roleToColor(role) {
+  if (role === 'BLACK') return 1;
+  if (role === 'WHITE') return 2;
+  if (role === 'BLUE')  return 3;
+  return 0;
+}
+
 function canIMoveNow() {
   if (gameOver) return false;
   if (isLocalSolo) return true;
-  if (!syncedSeats.blackId || !syncedSeats.whiteId) return false;
-  if (myRole === 'BLACK' && currentTurn === 1) return true;
-  if (myRole === 'WHITE' && currentTurn === 2) return true;
-  return false;
+  if (!syncedSeats.blackId || !syncedSeats.whiteId || !syncedSeats.blueId) return false;
+  return roleToColor(myRole) === currentTurn;
 }
 
 renderer.domElement.addEventListener('pointermove', (e) => {
@@ -588,7 +662,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   if (cell && board[cell.r][cell.c] === 0) {
     const { x, z } = gridToWorld(cell.r, cell.c);
     ghostStone.position.set(x, 0.21, z);
-    ghostStone.material.color.setHex(currentTurn === 1 ? 0x1e293b : 0xffffff);
+    ghostStone.material.color.setHex(COLOR_META[currentTurn].ghostHex);
     ghostStone.visible = true;
   } else {
     ghostStone.visible = false;
@@ -613,8 +687,8 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   }
 
   if (isHost) {
-    const expectedColor = myRole === 'BLACK' ? 1 : (myRole === 'WHITE' ? 2 : 0);
-    if (expectedColor === currentTurn && applyMove(cell.r, cell.c, expectedColor)) {
+    const myColor = roleToColor(myRole);
+    if (myColor === currentTurn && applyMove(cell.r, cell.c, myColor)) {
       broadcastState();
     }
   } else if (hostConn && hostConn.open) {
@@ -622,7 +696,70 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   }
 });
 
-// ================= 역할(흑/백/관전) 선택 로직 =================
+// ================= 채팅 기능 =================
+function getRoleTag(role) {
+  if (role === 'BLACK') return '● 흑돌';
+  if (role === 'WHITE') return '○ 백돌';
+  if (role === 'BLUE')  return '🔵 파란돌';
+  return '👁 관전';
+}
+
+function appendChatMessage(senderId, senderTag, text) {
+  chatHistory.push({ senderId, senderTag, text });
+  if (chatHistory.length > 80) chatHistory.shift();
+  renderChat();
+}
+
+function renderChat() {
+  const listEl = document.getElementById('chatMessages');
+  if (chatHistory.length === 0) {
+    listEl.innerHTML = '<div style="color:#64748b;">플레이어와 관전자가 자유롭게 메시지를 보낼 수 있습니다.</div>';
+    return;
+  }
+  const meId = myPeerId || 'solo-me';
+  listEl.innerHTML = chatHistory.map(m => {
+    const isMine = m.senderId === meId;
+    const safeText = m.text
+      .replace(/&/g, '&')
+      .replace(/</g, '<')
+      .replace(/>/g, '>');
+    return `
+      <div class="chat-msg ${isMine ? 'mine' : ''}">
+        <span class="chat-sender">[${m.senderTag}${isMine ? '·나' : ''}]</span>${safeText}
+      </div>
+    `;
+  }).join('');
+  listEl.scrollTop = listEl.scrollHeight;
+}
+
+function sendChat() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+
+  const meId = myPeerId || 'solo-me';
+  const tag = getRoleTag(myRole);
+
+  if (isLocalSolo || isHost) {
+    appendChatMessage(meId, tag, text);
+    if (!isLocalSolo) {
+      broadcastChat({ senderId: meId, senderTag: tag, text });
+    }
+  } else if (hostConn && hostConn.open) {
+    hostConn.send({ type: 'CHAT', text });
+  }
+}
+
+function broadcastChat(chatItem) {
+  if (!isHost) return;
+  const payload = { type: 'CHAT_BROADCAST', item: chatItem };
+  guestConns.forEach((c) => {
+    if (c.open) c.send(payload);
+  });
+}
+
+// ================= 역할(흑/백/파랑/관전) 선택 로직 =================
 function selectRole(desiredRole) {
   if (isLocalSolo) return;
 
@@ -635,31 +772,50 @@ function selectRole(desiredRole) {
   }
 }
 
+function clearPeerSeat(peerId) {
+  if (blackPeerId === peerId) blackPeerId = null;
+  if (whitePeerId === peerId) whitePeerId = null;
+  if (bluePeerId  === peerId) bluePeerId  = null;
+}
+
 function assignSeatOnHost(targetPeerId, desiredRole) {
   if (desiredRole === 'SPECTATOR') {
-    if (blackPeerId === targetPeerId) blackPeerId = null;
-    if (whitePeerId === targetPeerId) whitePeerId = null;
+    clearPeerSeat(targetPeerId);
   } else if (desiredRole === 'BLACK') {
     if (!blackPeerId || blackPeerId === targetPeerId) {
-      if (whitePeerId === targetPeerId) whitePeerId = null;
+      clearPeerSeat(targetPeerId);
       blackPeerId = targetPeerId;
     }
   } else if (desiredRole === 'WHITE') {
     if (!whitePeerId || whitePeerId === targetPeerId) {
-      if (blackPeerId === targetPeerId) blackPeerId = null;
+      clearPeerSeat(targetPeerId);
       whitePeerId = targetPeerId;
+    }
+  } else if (desiredRole === 'BLUE') {
+    if (!bluePeerId || bluePeerId === targetPeerId) {
+      clearPeerSeat(targetPeerId);
+      bluePeerId = targetPeerId;
     }
   }
 
   syncedSeats = {
     blackId: blackPeerId,
     whiteId: whitePeerId,
+    blueId: bluePeerId,
     totalUsers: 1 + guestConns.size
   };
-  myRole = (blackPeerId === myPeerId) ? 'BLACK' : (whitePeerId === myPeerId ? 'WHITE' : 'SPECTATOR');
+  myRole = resolveRoleForPeer(myPeerId, syncedSeats);
 }
 
-// ================= 오목 로직 및 승패 판정 =================
+function resolveRoleForPeer(peerId, seats) {
+  if (!peerId) return 'SPECTATOR';
+  if (seats.blackId === peerId) return 'BLACK';
+  if (seats.whiteId === peerId) return 'WHITE';
+  if (seats.blueId  === peerId) return 'BLUE';
+  return 'SPECTATOR';
+}
+
+// ================= 3인 오목 로직 및 승패 판정 =================
 function applyMove(r, c, color) {
   if (board[r][c] !== 0 || gameOver) return false;
   board[r][c] = color;
@@ -674,7 +830,7 @@ function applyMove(r, c, color) {
     highlightWinningStones(winLine);
     showResultModal(color);
   } else {
-    currentTurn = color === 1 ? 2 : 1;
+    currentTurn = currentTurn === 1 ? 2 : (currentTurn === 2 ? 3 : 1);
   }
 
   updateUI();
@@ -738,13 +894,13 @@ function startLocalSolo() {
   isLocalSolo = true;
   myRole = 'BLACK';
   resetBoardState();
-  document.getElementById('roleBadge').innerText = '혼자 연습 모드 (흑·백 교대)';
+  document.getElementById('roleBadge').innerText = '혼자 3인 연습 (흑·백·파랑 교대)';
 }
 
 function showResultModal(winnerColor) {
-  const winnerText = winnerColor === 1 ? '흑돌(선공)' : '백돌(후공)';
-  document.getElementById('resTitle').innerText = `${winnerText} 5목 승리!`;
-  document.getElementById('resDesc').innerText = `총 ${moveHistory.length}수 만에 승부가 결정되었습니다.`;
+  const meta = COLOR_META[winnerColor] || COLOR_META[1];
+  document.getElementById('resTitle').innerText = `${meta.label} 5목 승리!`;
+  document.getElementById('resDesc').innerText = `총 ${moveHistory.length}수 만에 3인 대국이 종료되었습니다.`;
   document.getElementById('modalRematchBtn').style.display = (myRole === 'SPECTATOR' && !isLocalSolo) ? 'none' : 'inline-block';
   document.getElementById('resultModal').style.display = 'flex';
 }
@@ -755,14 +911,14 @@ function closeModal() {
 
 // ================= PeerJS 다중 접속 & 실시간 동기화 =================
 function initPeer() {
-  const roomId = 'gomoku3d-' + Math.random().toString(36).substring(2, 8);
+  const roomId = 'gomoku3p-' + Math.random().toString(36).substring(2, 8);
   peer = isHost ? new Peer(roomId) : new Peer();
 
   peer.on('open', (id) => {
     myPeerId = id;
     if (isHost) {
       myRole = 'SPECTATOR';
-      syncedSeats = { blackId: null, whiteId: null, totalUsers: 1 };
+      syncedSeats = { blackId: null, whiteId: null, blueId: null, totalUsers: 1 };
       const link = `${window.location.origin}${window.location.pathname}?room=${id}`;
       document.getElementById('inviteUrl').value = link;
       document.getElementById('copyBtn').disabled = false;
@@ -779,7 +935,7 @@ function initPeer() {
       c.on('open', () => {
         guestConns.set(c.peer, c);
         syncedSeats.totalUsers = 1 + guestConns.size;
-        c.send({ type: 'STATE', state: getSyncPayload() });
+        c.send({ type: 'STATE', state: getSyncPayload(), chatHistory });
         broadcastState();
         updateUI();
       });
@@ -790,27 +946,44 @@ function initPeer() {
           broadcastState();
           updateUI();
         } else if (msg.type === 'MOVE_REQ' && !gameOver) {
-          const senderColor = (c.peer === blackPeerId) ? 1 : (c.peer === whitePeerId ? 2 : 0);
+          const senderRole = resolveRoleForPeer(c.peer, {
+            blackId: blackPeerId, whiteId: whitePeerId, blueId: bluePeerId
+          });
+          const senderColor = roleToColor(senderRole);
           if (senderColor !== 0 && senderColor === currentTurn) {
             if (applyMove(msg.r, msg.c, senderColor)) {
               broadcastState();
             }
           }
         } else if (msg.type === 'RESET_REQ') {
-          if (c.peer === blackPeerId || c.peer === whitePeerId) {
+          const senderRole = resolveRoleForPeer(c.peer, {
+            blackId: blackPeerId, whiteId: whitePeerId, blueId: bluePeerId
+          });
+          if (senderRole !== 'SPECTATOR') {
             resetBoardState();
             broadcastState();
           }
+        } else if (msg.type === 'CHAT' && msg.text) {
+          const senderRole = resolveRoleForPeer(c.peer, {
+            blackId: blackPeerId, whiteId: whitePeerId, blueId: bluePeerId
+          });
+          const chatItem = {
+            senderId: c.peer,
+            senderTag: getRoleTag(senderRole),
+            text: String(msg.text).slice(0, 120)
+          };
+          appendChatMessage(chatItem.senderId, chatItem.senderTag, chatItem.text);
+          broadcastChat(chatItem);
         }
       });
 
       c.on('close', () => {
         guestConns.delete(c.peer);
-        if (c.peer === blackPeerId) blackPeerId = null;
-        if (c.peer === whitePeerId) whitePeerId = null;
+        clearPeerSeat(c.peer);
         syncedSeats = {
           blackId: blackPeerId,
           whiteId: whitePeerId,
+          blueId: bluePeerId,
           totalUsers: 1 + guestConns.size
         };
         broadcastState();
@@ -833,6 +1006,7 @@ function getSyncPayload() {
     winningCells,
     blackId: blackPeerId,
     whiteId: whitePeerId,
+    blueId: bluePeerId,
     totalUsers: 1 + guestConns.size
   };
 }
@@ -847,12 +1021,18 @@ function broadcastState() {
 
 function bindGuestConn(conn) {
   conn.on('open', () => {
-    document.getElementById('inviteUrl').value = '3D 오목 방에 연결되었습니다';
+    document.getElementById('inviteUrl').value = '3인 오목 방에 연결되었습니다';
   });
 
   conn.on('data', (msg) => {
     if (msg.type === 'STATE') {
+      if (Array.isArray(msg.chatHistory) && chatHistory.length === 0) {
+        chatHistory = msg.chatHistory;
+        renderChat();
+      }
       applyRemoteState(msg.state);
+    } else if (msg.type === 'CHAT_BROADCAST' && msg.item) {
+      appendChatMessage(msg.item.senderId, msg.item.senderTag, msg.item.text);
     }
   });
 
@@ -872,12 +1052,10 @@ function applyRemoteState(state) {
   syncedSeats = {
     blackId: state.blackId,
     whiteId: state.whiteId,
+    blueId: state.blueId,
     totalUsers: state.totalUsers || 1
   };
-
-  if (myPeerId && state.blackId === myPeerId) myRole = 'BLACK';
-  else if (myPeerId && state.whiteId === myPeerId) myRole = 'WHITE';
-  else myRole = 'SPECTATOR';
+  myRole = resolveRoleForPeer(myPeerId, syncedSeats);
 
   clearBoardMeshes();
   for (let r = 0; r < BOARD_SIZE; r++) {
@@ -916,68 +1094,79 @@ function copyInvite() {
 function updateUI() {
   const hasBlack = isLocalSolo ? true : Boolean(syncedSeats.blackId);
   const hasWhite = isLocalSolo ? true : Boolean(syncedSeats.whiteId);
+  const hasBlue  = isLocalSolo ? true : Boolean(syncedSeats.blueId);
   const totalUsers = isLocalSolo ? 1 : syncedSeats.totalUsers;
-  const specCount = isLocalSolo ? 0 : Math.max(0, totalUsers - (hasBlack ? 1 : 0) - (hasWhite ? 1 : 0));
+  const seatedCount = (hasBlack ? 1 : 0) + (hasWhite ? 1 : 0) + (hasBlue ? 1 : 0);
+  const specCount = isLocalSolo ? 0 : Math.max(0, totalUsers - seatedCount);
 
   document.getElementById('totalUserText').innerText = `접속 ${totalUsers}명`;
 
-  // 역할 선택 버튼 상태 갱신
   const btnBlack = document.getElementById('btnPickBlack');
   const btnWhite = document.getElementById('btnPickWhite');
+  const btnBlue  = document.getElementById('btnPickBlue');
   const btnSpec  = document.getElementById('btnPickSpec');
 
   btnBlack.classList.toggle('selected', !isLocalSolo && myRole === 'BLACK');
   btnWhite.classList.toggle('selected', !isLocalSolo && myRole === 'WHITE');
-  btnSpec.classList.toggle('selected', !isLocalSolo && myRole === 'SPECTATOR');
+  btnBlue.classList.toggle('selected',  !isLocalSolo && myRole === 'BLUE');
+  btnSpec.classList.toggle('selected',  !isLocalSolo && myRole === 'SPECTATOR');
 
   btnBlack.disabled = isLocalSolo || (hasBlack && myRole !== 'BLACK');
   btnWhite.disabled = isLocalSolo || (hasWhite && myRole !== 'WHITE');
+  btnBlue.disabled  = isLocalSolo || (hasBlue  && myRole !== 'BLUE');
   btnSpec.disabled  = isLocalSolo;
 
-  document.getElementById('subBlack').innerText = !hasBlack ? '클릭해 착석' : (myRole === 'BLACK' ? '내 자리' : '착석 완료');
-  document.getElementById('subWhite').innerText = !hasWhite ? '클릭해 착석' : (myRole === 'WHITE' ? '내 자리' : '착석 완료');
-  document.getElementById('subSpec').innerText  = `${specCount}명 관전 중`;
+  document.getElementById('subBlack').innerText = !hasBlack ? '착석' : (myRole === 'BLACK' ? '내 자리' : '착석됨');
+  document.getElementById('subWhite').innerText = !hasWhite ? '착석' : (myRole === 'WHITE' ? '내 자리' : '착석됨');
+  document.getElementById('subBlue').innerText  = !hasBlue  ? '착석' : (myRole === 'BLUE'  ? '내 자리' : '착석됨');
+  document.getElementById('subSpec').innerText  = `${specCount}명`;
 
-  // 상단 배지 & 내 상태
-  const roleLabelMap = {
-    BLACK: '● 흑돌 플레이어 (선공)',
-    WHITE: '○ 백돌 플레이어 (후공)',
+  const badgeMap = {
+    BLACK: '● 흑돌 플레이어 (1순서)',
+    WHITE: '○ 백돌 플레이어 (2순서)',
+    BLUE:  '🔵 파란돌 플레이어 (3순서)',
     SPECTATOR: '👁 실시간 관전 모드'
   };
   if (!isLocalSolo) {
-    document.getElementById('roleBadge').innerText = roleLabelMap[myRole];
+    document.getElementById('roleBadge').innerText = badgeMap[myRole];
   }
-  document.getElementById('myRoleVal').innerText = isLocalSolo
-    ? '흑·백 연습'
-    : (myRole === 'BLACK' ? '흑돌' : myRole === 'WHITE' ? '백돌' : '관전자');
+
+  const myStateMap = {
+    BLACK: '흑돌',
+    WHITE: '백돌',
+    BLUE: '파란돌',
+    SPECTATOR: '관전자'
+  };
+  document.getElementById('myRoleVal').innerText = isLocalSolo ? '흑·백·파랑' : myStateMap[myRole];
 
   document.getElementById('statusBlack').innerText = !hasBlack ? '빈자리' : (myRole === 'BLACK' ? '착석 중 (나)' : '착석 완료');
   document.getElementById('statusWhite').innerText = !hasWhite ? '빈자리' : (myRole === 'WHITE' ? '착석 중 (나)' : '착석 완료');
+  document.getElementById('statusBlue').innerText  = !hasBlue  ? '빈자리' : (myRole === 'BLUE'  ? '착석 중 (나)' : '착석 완료');
   document.getElementById('moveCountVal').innerText = moveHistory.length;
 
   document.getElementById('resetGameBtn').disabled = (!isLocalSolo && myRole === 'SPECTATOR');
 
-  // 턴 카드 강조
   document.getElementById('cardBlack').classList.toggle('active-turn', !gameOver && currentTurn === 1);
   document.getElementById('cardWhite').classList.toggle('active-turn', !gameOver && currentTurn === 2);
+  document.getElementById('cardBlue').classList.toggle('active-turn',  !gameOver && currentTurn === 3);
 
-  // 트랙 상단 안내 배너
   const banner = document.getElementById('turnBanner');
   if (gameOver) {
     const last = moveHistory[moveHistory.length - 1];
-    banner.innerText = `대국 종료 · ${last && last.color === 1 ? '흑돌' : '백돌'} 승리`;
-  } else if (!isLocalSolo && (!hasBlack || !hasWhite)) {
+    const winMeta = last ? COLOR_META[last.color] : COLOR_META[1];
+    banner.innerText = `대국 종료 · ${winMeta.label} 승리`;
+  } else if (!isLocalSolo && (!hasBlack || !hasWhite || !hasBlue)) {
     const emptyList = [];
     if (!hasBlack) emptyList.push('흑돌');
     if (!hasWhite) emptyList.push('백돌');
-    banner.innerText = `자리 선택 대기 중 (${emptyList.join(', ')} 버튼을 눌러 착석하세요)`;
+    if (!hasBlue)  emptyList.push('파란돌');
+    banner.innerText = `3인 착석 대기 중 (${emptyList.join(', ')} 자리 선택 필요)`;
   } else {
-    const turnStr = currentTurn === 1 ? '흑돌 차례' : '백돌 차례';
+    const turnMeta = COLOR_META[currentTurn];
     const myTurnNote = canIMoveNow() ? ' (내 차례입니다!)' : (myRole === 'SPECTATOR' ? ' (관전 중)' : '');
-    banner.innerText = `${turnStr}${myTurnNote}`;
+    banner.innerText = `${turnMeta.short} 차례${myTurnNote}`;
   }
 
-  // 착수 기보 로그
   const logEl = document.getElementById('moveLog');
   if (moveHistory.length === 0) {
     logEl.innerHTML = '대국이 시작되면 좌표가 기록됩니다.';
@@ -985,9 +1174,9 @@ function updateUI() {
     const lines = [];
     for (let i = moveHistory.length - 1; i >= 0; i--) {
       const m = moveHistory[i];
-      const who = m.color === 1 ? '● 흑' : '○ 백';
+      const meta = COLOR_META[m.color] || COLOR_META[1];
       const coord = `${COL_LABELS[m.c]}${BOARD_SIZE - m.r}`;
-      lines.push(`<div><strong>${i + 1}수</strong> ${who} → ${coord}</div>`);
+      lines.push(`<div><strong>${i + 1}수</strong> ${meta.short} → ${coord}</div>`);
     }
     logEl.innerHTML = lines.join('');
   }
