@@ -3,10 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>3D GOMOKU 3P · 흑·백·파란돌 3인 오목 & 채팅</title>
+<title>RE-VOLT 3D 4P · 최대 4인 RC카 아이템 레이싱</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <style>
   :root {
     --navy: #0f1c36;
@@ -16,6 +15,8 @@
     --border: #cbd5e1;
     --text: #0f172a;
     --accent: #2563eb;
+    --danger: #dc2626;
+    --gold: #f59e0b;
   }
   * {
     box-sizing: border-box;
@@ -23,6 +24,7 @@
     padding: 0;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
   html, body {
     font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
@@ -44,9 +46,9 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 3px solid var(--accent);
+    border-bottom: 3px solid var(--gold);
   }
-  header h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.4px; }
+  header h1 { font-size: 16px; font-weight: 900; letter-spacing: 0.6px; }
   .badge {
     font-size: 11px;
     padding: 4px 9px;
@@ -57,7 +59,7 @@
 
   .lobby {
     width: 100%;
-    max-width: 1080px;
+    max-width: 1060px;
     background: var(--white);
     border: 1px solid var(--border);
     border-top: none;
@@ -68,14 +70,16 @@
     justify-content: space-between;
     align-items: center;
   }
-  .invite-box { display: flex; gap: 6px; flex: 1; min-width: 240px; }
-  .invite-box input {
-    flex: 1;
+  .invite-box { display: flex; gap: 6px; flex: 1; min-width: 220px; }
+  .invite-box input, select {
     padding: 7px 9px;
     border: 1px solid var(--border);
     background: #f8fafc;
     font-size: 12px;
+    font-weight: 700;
+    color: var(--navy);
   }
+  .invite-box input { flex: 1; font-weight: 400; }
   button {
     padding: 8px 12px;
     border: 1px solid var(--navy);
@@ -90,55 +94,117 @@
   .btn-accent { background: var(--accent); border-color: var(--accent); }
   .btn-outline { background: var(--white); color: var(--navy); }
 
-  .main-wrap {
+  .race-container {
     width: 100%;
-    max-width: 1080px;
+    max-width: 1060px;
     padding: 10px 12px;
     display: grid;
-    grid-template-columns: 1fr 330px;
+    grid-template-columns: 1fr 300px;
     gap: 12px;
     align-items: start;
   }
-  .board-card {
+  .track-card {
     background: var(--white);
     border: 1px solid var(--border);
     padding: 8px;
-    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
   }
-  #canvasWrap {
+  #gameViewport {
     width: 100%;
-    height: 560px;
+    height: 440px;
     background: #0f172a;
     border: 2px solid var(--navy);
     position: relative;
     overflow: hidden;
   }
-  .cam-bar {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    display: flex;
-    gap: 6px;
-    z-index: 10;
-  }
-  .cam-bar button {
-    padding: 5px 9px;
-    font-size: 11px;
-    background: rgba(15, 28, 54, 0.88);
-    border: 1px solid rgba(255,255,255,0.3);
-  }
-  .turn-banner {
+
+  /* 화면 상단 리볼트 HUD 오버레이 */
+  .hud-top {
     position: absolute;
     top: 10px;
     left: 10px;
-    padding: 6px 11px;
-    background: rgba(15, 28, 54, 0.9);
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .hud-pill {
+    background: rgba(15, 28, 54, 0.88);
     color: #ffffff;
-    border: 1px solid rgba(255,255,255,0.25);
+    border: 1px solid rgba(255,255,255,0.28);
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .item-slot {
+    width: 78px;
+    height: 68px;
+    background: rgba(15, 28, 54, 0.92);
+    border: 2px solid var(--gold);
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 4px;
+  }
+  .item-slot span { font-size: 22px; line-height: 1.1; }
+  .item-slot small { font-size: 10px; font-weight: 800; color: #fde68a; margin-top: 2px; }
+
+  .toast-msg {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 28, 54, 0.9);
+    color: #fef08a;
+    border: 1px solid var(--gold);
+    padding: 5px 12px;
     font-size: 12px;
     font-weight: 800;
     z-index: 10;
+    display: none;
+    white-space: nowrap;
   }
+
+  /* 3열 터치 컨트롤 패드 */
+  .touch-pad {
+    width: 100%;
+    max-width: 500px;
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1fr;
+    gap: 8px;
+    touch-action: none;
+  }
+  .pad-center-col {
+    display: grid;
+    grid-template-rows: 1fr 1fr 1fr;
+    gap: 5px;
+  }
+  .pad-btn {
+    background: var(--navy);
+    color: var(--white);
+    border: 2px solid var(--navy);
+    padding: 8px 6px;
+    font-size: 13px;
+    font-weight: 800;
+    text-align: center;
+    touch-action: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .pad-btn.side-steer { min-height: 104px; font-size: 15px; }
+  .pad-btn.item-fire { background: #b45309; border-color: #b45309; }
+  .pad-btn.active { background: var(--accent); border-color: var(--accent); }
+  .pad-btn.brake.active { background: var(--danger); border-color: var(--danger); }
 
   .side-panel {
     background: var(--white);
@@ -146,7 +212,7 @@
     padding: 12px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 9px;
   }
   .panel-title {
     font-size: 13px;
@@ -159,151 +225,67 @@
     align-items: center;
   }
 
-  /* 4버튼 자리 선택 그리드: 흑 / 백 / 파랑 / 관전 */
-  .role-selector {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 5px;
-  }
-  .role-btn {
-    padding: 7px 3px;
-    font-size: 11px;
-    font-weight: 800;
-    background: #f8fafc;
-    color: var(--navy);
-    border: 1.5px solid var(--border);
+  .progress-wrap {
+    background: #f1f5f9;
+    border: 1px solid #94a3b8;
+    padding: 7px;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 2px;
+    gap: 6px;
   }
-  .role-btn small {
-    font-size: 9px;
-    font-weight: 600;
-    color: #64748b;
+  .progress-row {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    padding: 6px 8px;
   }
-  .role-btn.selected {
-    background: var(--navy);
-    color: #ffffff;
-    border-color: var(--navy);
-  }
-  .role-btn.selected small {
-    color: #93c5fd;
-  }
-  .role-btn:disabled {
-    background: #e2e8f0;
-    color: #94a3b8;
-    border-color: #cbd5e1;
-  }
-
-  .player-card {
-    border: 1px solid var(--border);
-    background: #f8fafc;
-    padding: 6px 10px;
+  .progress-row.is-me { border: 1.5px solid var(--navy); }
+  .progress-label {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
+    margin-bottom: 4px;
   }
-  .player-card.active-turn {
-    border: 2px solid var(--accent);
-    background: #eff6ff;
-  }
-  .stone-icon {
+  .rank-tag {
     display: inline-block;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    margin-right: 6px;
-    vertical-align: middle;
+    padding: 1px 5px;
+    font-size: 10px;
+    font-weight: 800;
+    color: #fff;
+    background: var(--navy);
+    margin-right: 4px;
   }
-  .stone-black { background: #111827; border: 1px solid #000; }
-  .stone-white { background: #ffffff; border: 1.5px solid #475569; }
-  .stone-blue  { background: #2563eb; border: 1px solid #1d4ed8; }
+  .rank-tag.rank-1 { background: #d97706; }
+  .bar-bg { width: 100%; height: 8px; background: #e2e8f0; }
+  .bar-fill { height: 100%; width: 0%; transition: width 0.08s linear; }
 
-  .stat-grid {
+  .stat-row-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 6px;
+    gap: 8px;
   }
   .stat-box {
     background: #f8fafc;
     border: 1px solid var(--border);
-    padding: 6px 8px;
+    padding: 7px 8px;
     font-size: 11px;
   }
   .stat-box strong { font-size: 13px; color: var(--navy); }
 
-  /* 채팅창 영역 */
-  .chat-box {
-    border: 1px solid var(--border);
-    background: #f8fafc;
-    display: flex;
-    flex-direction: column;
-  }
-  .chat-messages {
-    height: 135px;
-    overflow-y: auto;
-    padding: 7px 8px;
+  .help-text {
     font-size: 11px;
+    color: #475569;
     line-height: 1.45;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    user-select: text;
-    -webkit-user-select: text;
-  }
-  .chat-msg {
-    padding: 4px 6px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    word-break: break-word;
-  }
-  .chat-msg.mine {
-    background: #eff6ff;
-    border-color: #bfdbfe;
-  }
-  .chat-sender {
-    font-weight: 800;
-    color: var(--navy);
-    margin-right: 4px;
-  }
-  .chat-input-row {
-    display: flex;
-    border-top: 1px solid var(--border);
-    background: #ffffff;
-  }
-  .chat-input-row input {
-    flex: 1;
-    border: none;
-    padding: 7px 8px;
-    font-size: 12px;
-    outline: none;
-    user-select: text;
-    -webkit-user-select: text;
-  }
-  .chat-input-row button {
-    border: none;
-    border-left: 1px solid var(--navy);
-    padding: 7px 11px;
-    font-size: 12px;
-  }
-
-  .move-log {
-    height: 78px;
-    overflow-y: auto;
+    background: #f1f5f9;
+    padding: 8px;
     border: 1px solid var(--border);
-    background: #f8fafc;
-    padding: 6px 8px;
-    font-size: 11px;
-    line-height: 1.5;
   }
 
   .modal-bg {
     position: fixed;
     inset: 0;
-    background: rgba(15, 28, 54, 0.82);
+    background: rgba(15, 28, 54, 0.85);
     display: none;
     justify-content: center;
     align-items: center;
@@ -312,619 +294,492 @@
   .modal-box {
     background: var(--white);
     border: 3px solid var(--navy);
-    padding: 24px 28px;
+    padding: 22px 26px;
     text-align: center;
-    max-width: 360px;
-    width: 90%;
+    max-width: 390px;
+    width: 92%;
   }
-  .modal-box h2 { font-size: 22px; margin-bottom: 8px; color: var(--navy); }
-  .modal-box p { font-size: 13px; color: #475569; margin-bottom: 16px; }
+  .modal-box h2 { font-size: 22px; margin-bottom: 6px; color: var(--navy); }
+  .modal-box p { font-size: 12px; color: #475569; margin-bottom: 12px; }
+  .rank-list {
+    text-align: left;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    margin-bottom: 16px;
+  }
+  .rank-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    border-bottom: 1px solid var(--border);
+  }
+  .rank-item:last-child { border-bottom: none; }
 
-  @media (max-width: 840px) {
-    .main-wrap { grid-template-columns: 1fr; }
-    #canvasWrap { height: 420px; }
+  @media (max-width: 820px) {
+    .race-container { grid-template-columns: 1fr; padding: 8px; gap: 8px; }
+    #gameViewport { height: 340px; }
+    .help-text { display: none; }
   }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>3D GOMOKU 3P · 흑·백·파란돌 3인 오목</h1>
-  <div class="badge" id="roleBadge">연결 준비 중...</div>
+  <h1>⚡ RE-VOLT 3D · 최대 4인 RC카 레이싱</h1>
+  <div class="badge" id="connBadge">방 생성 중...</div>
 </header>
 
 <div class="lobby">
   <div class="invite-box">
+    <select id="mapSelect" onchange="onMapChanged()">
+      <option value="HOOD">맵 1: TOYS IN THE HOOD 1 (동네 앞마당)</option>
+      <option value="MARKET">맵 2: SUPERMARKET 1 (슈퍼마켓 통로)</option>
+      <option value="MUSEUM">맵 3: MUSEUM 2 (자연사 박물관)</option>
+    </select>
     <input type="text" id="inviteUrl" readonly value="초대 링크 생성 중...">
-    <button class="btn-outline" id="copyBtn" onclick="copyInvite()" disabled>초대 링크 복사</button>
+    <button class="btn-outline" id="copyBtn" onclick="copyInvite()" disabled>링크 복사</button>
   </div>
   <div style="display:flex; gap:6px;">
-    <button class="btn-accent" id="resetGameBtn" onclick="requestResetGame()">새 대국 시작</button>
-    <button class="btn-outline" id="soloBtn" onclick="startLocalSolo()">혼자 3인 연습</button>
+    <button class="btn-accent" id="startBtn" onclick="startRace()" disabled>레이스 시작 (1/4명)</button>
+    <button class="btn-outline" onclick="startSolo()">혼자 연습 (AI 3대)</button>
   </div>
 </div>
 
-<div class="main-wrap">
-  <div class="board-card">
-    <div id="canvasWrap">
-      <div class="turn-banner" id="turnBanner">흑·백·파란돌·관전 중 자리를 선택하세요</div>
-      <div class="cam-bar">
-        <button onclick="setCameraPreset('top')">위에서 보기</button>
-        <button onclick="setCameraPreset('angle')">3D 기본 시점</button>
+<div class="race-container">
+  <div class="track-card">
+    <div id="gameViewport">
+      <div class="hud-top">
+        <div class="hud-pill" id="hudLapRank">POS 1/1 · LAP 1/3</div>
+        <div class="item-slot" id="itemSlot">
+          <span id="itemIcon">⚡</span>
+          <small id="itemName">아이템 없음</small>
+        </div>
+      </div>
+      <div class="toast-msg" id="toastMsg">⚡ 픽업 획득!</div>
+    </div>
+
+    <div class="touch-pad">
+      <div class="pad-btn side-steer" data-key="ArrowLeft">
+        <span>◀ 좌회전</span>
+      </div>
+
+      <div class="pad-center-col">
+        <div class="pad-btn" data-key="ArrowUp">
+          <span>▲ 전진 가속</span>
+        </div>
+        <div class="pad-btn item-fire" onclick="useHeldItem()">
+          <span>⚡ 아이템 사용 (Space)</span>
+        </div>
+        <div class="pad-btn brake" data-key="ArrowDown">
+          <span>▼ 후진 / 브레이크</span>
+        </div>
+      </div>
+
+      <div class="pad-btn side-steer" data-key="ArrowRight">
+        <span>우회전 ▶</span>
       </div>
     </div>
   </div>
 
   <div class="side-panel">
     <div class="panel-title">
-      <span>자리 선택 (3인 대국 / 관전)</span>
-      <span id="totalUserText" style="font-size:11px; color:#2563eb;">접속 1명</span>
+      <span>실시간 레이스 순위</span>
+      <span id="mapLabelBadge" style="font-size:10px; color:#2563eb;">TOYS IN THE HOOD 1</span>
     </div>
 
-    <div class="role-selector">
-      <button class="role-btn" id="btnPickBlack" onclick="selectRole('BLACK')">
-        <span>● 흑돌</span>
-        <small id="subBlack">빈자리</small>
-      </button>
-      <button class="role-btn" id="btnPickWhite" onclick="selectRole('WHITE')">
-        <span>○ 백돌</span>
-        <small id="subWhite">빈자리</small>
-      </button>
-      <button class="role-btn" id="btnPickBlue" onclick="selectRole('BLUE')">
-        <span>🔵 파랑</span>
-        <small id="subBlue">빈자리</small>
-      </button>
-      <button class="role-btn selected" id="btnPickSpec" onclick="selectRole('SPECTATOR')">
-        <span>👁 관전</span>
-        <small id="subSpec">0명</small>
-      </button>
-    </div>
+    <div class="progress-wrap" id="leaderboardWrap"></div>
 
-    <div class="player-card" id="cardBlack">
-      <span><i class="stone-icon stone-black"></i>흑돌 (1순서)</span>
-      <span id="statusBlack">빈자리</span>
-    </div>
-    <div class="player-card" id="cardWhite">
-      <span><i class="stone-icon stone-white"></i>백돌 (2순서)</span>
-      <span id="statusWhite">빈자리</span>
-    </div>
-    <div class="player-card" id="cardBlue">
-      <span><i class="stone-icon stone-blue"></i>파란돌 (3순서)</span>
-      <span id="statusBlue">빈자리</span>
-    </div>
-
-    <div class="stat-grid">
+    <div class="stat-row-grid">
       <div class="stat-box">
-        <div>총 수순: <strong id="moveCountVal">0</strong>수</div>
+        <div>RC 속도: <strong id="speedVal">0</strong> km/h</div>
+        <div style="margin-top:4px;">상태: <strong id="statusVal">정상 주행</strong></div>
       </div>
       <div class="stat-box">
-        <div>내 상태: <strong id="myRoleVal">관전자</strong></div>
+        <div>현재 순위: <strong id="myRankVal">1위</strong></div>
+        <div style="margin-top:4px;">완주 기준: <strong>3 LAPS</strong></div>
       </div>
     </div>
 
-    <div class="panel-title">
-      <span>실시간 채팅 (대국자 · 관전자)</span>
-      <span style="font-size:10px; color:#64748b;">전체 공유</span>
+    <div class="help-text">
+      <strong>리볼트(Re-Volt) 조작 및 아이템</strong><br>
+      · <strong>PC</strong>: 방향키(← → ↑ ↓) 주행 / <strong>Space</strong> 아이템 발사<br>
+      · <strong>노란 번개(⚡)</strong>를 통과하면 <strong>터보 배터리·폭죽 미사일·물풍선·전기충격파</strong> 중 1개를 획득합니다.<br>
+      · 혼자 연습 모드에서는 실제 리볼트 라이벌 RC카(AI 3대)와 대결합니다.
     </div>
-    <div class="chat-box">
-      <div class="chat-messages" id="chatMessages">
-        <div style="color:#64748b;">플레이어와 관전자가 자유롭게 메시지를 보낼 수 있습니다.</div>
-      </div>
-      <div class="chat-input-row">
-        <input type="text" id="chatInput" maxlength="120" placeholder="메시지 입력 후 Enter..." onkeydown="if(event.key==='Enter') sendChat()">
-        <button onclick="sendChat()">전송</button>
-      </div>
-    </div>
-
-    <div class="panel-title">
-      <span>착수 기보 (최신순)</span>
-      <span style="font-size:10px; color:#64748b;">15×15</span>
-    </div>
-    <div class="move-log" id="moveLog">대국이 시작되면 좌표가 기록됩니다.</div>
   </div>
 </div>
 
 <div class="modal-bg" id="resultModal">
   <div class="modal-box">
-    <h2 id="resTitle">승리!</h2>
-    <p id="resDesc">5목이 완성되었습니다.</p>
-    <div style="display:flex; gap:8px; justify-content:center;">
-      <button class="btn-outline" onclick="closeModal()">판면 확인하기</button>
-      <button class="btn-accent" id="modalRematchBtn" onclick="requestResetGame()">다시 대국하기</button>
-    </div>
+    <h2 id="resTitle">RACE FINISH!</h2>
+    <p id="resDesc">최종 순위 결과입니다.</p>
+    <div class="rank-list" id="finalRankList"></div>
+    <button class="btn-accent" id="restartBtn" onclick="startRace()">다시 레이스하기</button>
   </div>
 </div>
 
 <script>
-const BOARD_SIZE = 15;
-const CELL_SIZE = 1.0;
-const HALF_SPAN = ((BOARD_SIZE - 1) * CELL_SIZE) / 2;
-const COL_LABELS = 'ABCDEFGHIJKLMNO';
+const MAX_PLAYERS = 4;
+const TOTAL_LAPS = 3;
 
-const COLOR_META = {
-  1: { role: 'BLACK', label: '흑돌(1순서)', short: '● 흑', hex: 0x111827, ghostHex: 0x1e293b },
-  2: { role: 'WHITE', label: '백돌(2순서)', short: '○ 백', hex: 0xf8fafc, ghostHex: 0xffffff },
-  3: { role: 'BLUE',  label: '파란돌(3순서)', short: '🔵 파랑', hex: 0x2563eb, ghostHex: 0x60a5fa }
+const RC_SPECS = [
+  { slot: 0, name: 'RC Bandit (P1)', color: 0x2563eb, hex: '#2563eb' },
+  { slot: 1, name: 'Dust Mite (P2)', color: 0xdc2626, hex: '#dc2626' },
+  { slot: 2, name: 'Phat Slug (P3)', color: 0x16a34a, hex: '#16a34a' },
+  { slot: 3, name: 'Sprinter XL (P4)', color: 0xf59e0b, hex: '#f59e0b' }
+];
+
+const ITEMS = [
+  { id: 'BATTERY', icon: '🔋', name: '터보 배터리' },
+  { id: 'ROCKET',  icon: '🚀', name: '폭죽 미사일' },
+  { id: 'BALLOON', icon: '💧', name: '물풍선 함정' },
+  { id: 'SHOCK',   icon: '⚡', name: '전기 충격파' }
+];
+
+// ================= 리볼트 실제 맵 3종 데이터 =================
+// 폐곡선 웨이포인트(반시계/시계 방향 트랙 루프) 및 테마 환경
+const MAPS = {
+  HOOD: {
+    title: 'TOYS IN THE HOOD 1',
+    sky: 0x7dd3fc,
+    ground: 0x4d7c0f,
+    roadColor: 0x334155,
+    curbColor: 0xd97706,
+    roadWidth: 16,
+    waypoints: [
+      { x: 0, z: 0 },
+      { x: 0, z: -90 },
+      { x: 55, z: -135 },
+      { x: 135, z: -135 },
+      { x: 185, z: -75 },
+      { x: 185, z: 25 },
+      { x: 120, z: 75 },
+      { x: 45, z: 65 }
+    ]
+  },
+  MARKET: {
+    title: 'SUPERMARKET 1',
+    sky: 0xe2e8f0,
+    ground: 0xcbd5e1,
+    roadColor: 0xf8fafc,
+    curbColor: 0x2563eb,
+    roadWidth: 14,
+    waypoints: [
+      { x: 0, z: 0 },
+      { x: 0, z: -110 },
+      { x: 75, z: -110 },
+      { x: 75, z: -20 },
+      { x: 145, z: -20 },
+      { x: 145, z: -115 },
+      { x: 215, z: -115 },
+      { x: 215, z: 45 },
+      { x: 65, z: 45 }
+    ]
+  },
+  MUSEUM: {
+    title: 'MUSEUM 2',
+    sky: 0x0f172a,
+    ground: 0x1e293b,
+    roadColor: 0x78350f,
+    curbColor: 0xfbbf24,
+    roadWidth: 15,
+    waypoints: [
+      { x: 0, z: 0 },
+      { x: 0, z: -100 },
+      { x: 90, z: -150 },
+      { x: 190, z: -100 },
+      { x: 160, z: -15 },
+      { x: 205, z: 60 },
+      { x: 100, z: 95 },
+      { x: 25, z: 55 }
+    ]
+  }
 };
 
-let board = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(0));
-let currentTurn = 1;
-let gameOver = false;
-let isLocalSolo = false;
-let moveHistory = [];
-let winningCells = [];
-let chatHistory = [];
+let currentMapKey = 'HOOD';
 
-// 네트워크 및 자리 배정
-let peer = null;
+// ================= Three.js 3D 씬 초기화 =================
+const viewport = document.getElementById('gameViewport');
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(58, viewport.clientWidth / viewport.clientHeight, 0.2, 500);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+viewport.appendChild(renderer.domElement);
+
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.68);
+scene.add(ambientLight);
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+dirLight.position.set(60, 120, 50);
+dirLight.castShadow = true;
+scene.add(dirLight);
+
+const worldGroup = new THREE.Group();
+scene.add(worldGroup);
+
+let trackPoints = [];
+let trackNormals = [];
+let pickupMeshes = [];
+let hazards = [];     // { x, z, type, mesh, ttl }
+let projectiles = []; // { x, z, angle, ownerId, mesh, ttl }
+
+function buildMapGeometry(mapKey) {
+  while (worldGroup.children.length > 0) {
+    worldGroup.remove(worldGroup.children[0]);
+  }
+  pickupMeshes = [];
+  hazards = [];
+  projectiles = [];
+
+  const cfg = MAPS[mapKey] || MAPS.HOOD;
+  scene.background = new THREE.Color(cfg.sky);
+  scene.fog = new THREE.Fog(cfg.sky, 110, 340);
+
+  // 바닥 지형
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(900, 900),
+    new THREE.MeshStandardMaterial({ color: cfg.ground, roughness: 0.85 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.05;
+  ground.receiveShadow = true;
+  worldGroup.add(ground);
+
+  // 스플라인 폐곡선 트랙 샘플링
+  const vecs = cfg.waypoints.map(p => new THREE.Vector3(p.x, 0, p.z));
+  const curve = new THREE.CatmullRomCurve3(vecs, true, 'catmullrom', 0.35);
+  const SAMPLES = 240;
+  trackPoints = curve.getSpacedPoints(SAMPLES);
+  trackNormals = [];
+
+  const roadMat = new THREE.MeshStandardMaterial({ color: cfg.roadColor, roughness: 0.6 });
+  const curbMat = new THREE.MeshStandardMaterial({ color: cfg.curbColor, roughness: 0.5 });
+
+  for (let i = 0; i < SAMPLES; i++) {
+    const p1 = trackPoints[i];
+    const p2 = trackPoints[(i + 1) % SAMPLES];
+    const dir = new THREE.Vector3().subVectors(p2, p1).normalize();
+    const norm = new THREE.Vector3(-dir.z, 0, dir.x);
+    trackNormals.push(norm);
+
+    const segLen = p1.distanceTo(p2) + 0.6;
+    const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+    const angle = Math.atan2(dir.x, dir.z);
+
+    // 트랙 노면
+    const roadSeg = new THREE.Mesh(new THREE.BoxGeometry(cfg.roadWidth, 0.12, segLen), roadMat);
+    roadSeg.position.set(mid.x, 0.02, mid.z);
+    roadSeg.rotation.y = angle;
+    roadSeg.receiveShadow = true;
+    worldGroup.add(roadSeg);
+
+    // 좌우 연석(가드레일)
+    [-1, 1].forEach(side => {
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.55, segLen), curbMat);
+      curb.position.set(
+        mid.x + norm.x * (cfg.roadWidth / 2 + 0.4) * side,
+        0.25,
+        mid.z + norm.z * (cfg.roadWidth / 2 + 0.4) * side
+      );
+      curb.rotation.y = angle;
+      worldGroup.add(curb);
+    });
+
+    // 맵별 주변 소품 배치 (장난감/RC 스케일 느낌 강조)
+    if (i % 10 === 0) {
+      [-1, 1].forEach(side => {
+        const px = mid.x + norm.x * (cfg.roadWidth / 2 + 6.5) * side;
+        const pz = mid.z + norm.z * (cfg.roadWidth / 2 + 6.5) * side;
+        if (mapKey === 'HOOD') {
+          // 주택/가로수
+          const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.4, 0.5, 4, 8),
+            new THREE.MeshStandardMaterial({ color: 0x78350f })
+          );
+          trunk.position.set(px, 2, pz);
+          const crown = new THREE.Mesh(
+            new THREE.ConeGeometry(2.6, 5.5, 8),
+            new THREE.MeshStandardMaterial({ color: 0x15803d })
+          );
+          crown.position.set(px, 5.8, pz);
+          worldGroup.add(trunk, crown);
+        } else if (mapKey === 'MARKET') {
+          // 대형 마트 진열대
+          const shelf = new THREE.Mesh(
+            new THREE.BoxGeometry(4.2, 8.5, 8),
+            new THREE.MeshStandardMaterial({ color: i % 20 === 0 ? 0xef4444 : 0x0284c7 })
+          );
+          shelf.position.set(px, 4.25, pz);
+          shelf.rotation.y = angle;
+          worldGroup.add(shelf);
+        } else {
+          // 박물관 대리석 기둥 & 황금 장식
+          const pillar = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.1, 1.3, 11, 12),
+            new THREE.MeshStandardMaterial({ color: 0xd6d3d1 })
+          );
+          pillar.position.set(px, 5.5, pz);
+          worldGroup.add(pillar);
+        }
+      });
+    }
+
+    // 리볼트 상징 노란 번개 아이템(픽업) 배치
+    if (i % 24 === 12) {
+      const bolt = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.85, 0),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, roughness: 0.2 })
+      );
+      const offset = ((i / 24) % 3 - 1) * 3.2;
+      bolt.position.set(p1.x + norm.x * offset, 1.15, p1.z + norm.z * offset);
+      bolt.userData = { active: true, respawnTimer: 0 };
+      worldGroup.add(bolt);
+      pickupMeshes.push(bolt);
+    }
+  }
+
+  // 출발/결승선 체커 아치
+  const startP = trackPoints[0];
+  const nextP = trackPoints[1];
+  const startAngle = Math.atan2(nextP.x - startP.x, nextP.z - startP.z);
+  const startLine = new THREE.Mesh(
+    new THREE.BoxGeometry(cfg.roadWidth, 0.16, 1.6),
+    new THREE.MeshBasicMaterial({ color: 0xffffff })
+  );
+  startLine.position.set(startP.x, 0.05, startP.z);
+  startLine.rotation.y = startAngle;
+  worldGroup.add(startLine);
+}
+
+// 3D RC카 메시 생성기 (안테나 + 대형 스포일러 + 오프로드 타이어)
+function createRCCarMesh(bodyHex) {
+  const group = new THREE.Group();
+
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(1.7, 0.55, 2.9),
+    new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.3, metalness: 0.2 })
+  );
+  body.position.y = 0.52;
+  body.castShadow = true;
+  group.add(body);
+
+  const cabin = new THREE.Mesh(
+    new THREE.BoxGeometry(1.25, 0.42, 1.3),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 })
+  );
+  cabin.position.set(0, 0.92, -0.1);
+  group.add(cabin);
+
+  // 리어 윙 스포일러
+  const wing = new THREE.Mesh(
+    new THREE.BoxGeometry(1.8, 0.12, 0.45),
+    new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+  );
+  wing.position.set(0, 1.12, 1.3);
+  group.add(wing);
+
+  // RC 무선 안테나
+  const antenna = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.03, 0.03, 1.7, 6),
+    new THREE.MeshBasicMaterial({ color: 0xe2e8f0 })
+  );
+  antenna.position.set(-0.55, 1.4, 0.9);
+  group.add(antenna);
+
+  // 4바퀴 타이어
+  const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.34, 14);
+  wheelGeo.rotateZ(Math.PI / 2);
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8 });
+  [[-0.95, 0.95], [0.95, 0.95], [-0.95, -0.95], [0.95, -0.95]].forEach(([wx, wz]) => {
+    const w = new THREE.Mesh(wheelGeo, wheelMat);
+    w.position.set(wx, 0.42, wz);
+    group.add(w);
+  });
+
+  return group;
+}
+
+// ================= 게임 및 멀티플레이 상태 =================
+const keys = {};
+let isRacing = false;
+let isSolo = false;
+let lastTime = 0;
+let raceStartTime = 0;
+
+let mySlot = 0;
 let myPeerId = '';
+const players = new Map();   // peerId -> player state
+const carMeshes = new Map(); // peerId -> THREE.Group
+let aiCars = [];             // 혼자 연습용 AI 3대
+let finishedOrder = [];
+
+const myCar = {
+  x: 0, z: 0,
+  angle: Math.PI, // -Z 방향 출발
+  speed: 0,
+  lap: 1,
+  wpIndex: 0,
+  progressScore: 0,
+  heldItem: null,
+  turboTimer: 0,
+  spinTimer: 0,
+  finished: false
+};
+
+// 멀티터치 바인딩
+const activePointers = new Map();
+document.querySelectorAll('.pad-btn[data-key]').forEach(btn => {
+  const keyName = btn.dataset.key;
+  const press = (e) => {
+    e.preventDefault();
+    btn.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { keyName, btn });
+    keys[keyName] = true;
+    btn.classList.add('active');
+  };
+  const release = (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    const info = activePointers.get(e.pointerId);
+    activePointers.delete(e.pointerId);
+    let still = false;
+    activePointers.forEach(v => { if (v.keyName === info.keyName) still = true; });
+    if (!still) {
+      keys[info.keyName] = false;
+      info.btn.classList.remove('active');
+    }
+  };
+  btn.addEventListener('pointerdown', press);
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+});
+
+// ================= PeerJS 최대 4인 P2P 네트워크 =================
+let peer = null;
 const roomParam = new URLSearchParams(window.location.search).get('room');
 const isHost = !roomParam;
-
-let blackPeerId = null;
-let whitePeerId = null;
-let bluePeerId  = null;
 const guestConns = new Map();
 let hostConn = null;
 
-let myRole = 'SPECTATOR';
-let syncedSeats = { blackId: null, whiteId: null, blueId: null, totalUsers: 1 };
-
-// ================= Three.js 3D 바둑판 구성 =================
-const container = document.getElementById('canvasWrap');
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0f172a);
-
-const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(container.clientWidth, container.clientHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-container.appendChild(renderer.domElement);
-
-const controls = new THREE.OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.08;
-controls.minDistance = 8;
-controls.maxDistance = 28;
-controls.maxPolarAngle = Math.PI / 2.15;
-
-function setCameraPreset(mode) {
-  if (mode === 'top') {
-    camera.position.set(0, 21.5, 0.01);
-  } else {
-    camera.position.set(0, 15.5, 13.5);
-  }
-  controls.target.set(0, 0, 0);
-  controls.update();
-}
-setCameraPreset('angle');
-
-scene.add(new THREE.AmbientLight(0xffffff, 0.62));
-const dirLight = new THREE.DirectionalLight(0xffffff, 0.78);
-dirLight.position.set(10, 20, 12);
-dirLight.castShadow = true;
-dirLight.shadow.mapSize.width = 2048;
-dirLight.shadow.mapSize.height = 2048;
-scene.add(dirLight);
-
-const boardGroup = new THREE.Group();
-scene.add(boardGroup);
-
-const boardWidth = BOARD_SIZE * CELL_SIZE + 1.1;
-const boardHeight = 0.7;
-const boardMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(boardWidth, boardHeight, boardWidth),
-  new THREE.MeshStandardMaterial({ color: 0xd99b52, roughness: 0.48, metalness: 0.05 })
-);
-boardMesh.position.y = -boardHeight / 2;
-boardMesh.receiveShadow = true;
-boardGroup.add(boardMesh);
-
-const trimMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(boardWidth + 0.36, boardHeight - 0.08, boardWidth + 0.36),
-  new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.6 })
-);
-trimMesh.position.y = -boardHeight / 2 - 0.04;
-boardGroup.add(trimMesh);
-
-const lineMat = new THREE.LineBasicMaterial({ color: 0x1e293b });
-for (let i = 0; i < BOARD_SIZE; i++) {
-  const pos = -HALF_SPAN + i * CELL_SIZE;
-  boardGroup.add(new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-HALF_SPAN, 0.01, pos), new THREE.Vector3(HALF_SPAN, 0.01, pos)]),
-    lineMat
-  ));
-  boardGroup.add(new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(pos, 0.01, -HALF_SPAN), new THREE.Vector3(pos, 0.01, HALF_SPAN)]),
-    lineMat
-  ));
-}
-
-const starGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.02, 16);
-const starMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
-[3, 7, 11].forEach(r => {
-  [3, 7, 11].forEach(c => {
-    const dot = new THREE.Mesh(starGeo, starMat);
-    dot.position.set(-HALF_SPAN + c * CELL_SIZE, 0.012, -HALF_SPAN + r * CELL_SIZE);
-    boardGroup.add(dot);
-  });
-});
-
-const hitPlane = new THREE.Mesh(
-  new THREE.PlaneGeometry(boardWidth, boardWidth),
-  new THREE.MeshBasicMaterial({ visible: false })
-);
-hitPlane.rotation.x = -Math.PI / 2;
-hitPlane.position.y = 0.02;
-scene.add(hitPlane);
-
-const stoneGeo = new THREE.SphereGeometry(0.43, 28, 20);
-stoneGeo.scale(1, 0.52, 1);
-
-const stoneMaterials = {
-  1: new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.25, metalness: 0.15 }),
-  2: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.22, metalness: 0.05 }),
-  3: new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.24, metalness: 0.12 })
-};
-const winStoneMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, roughness: 0.25 });
-
-const ghostStone = new THREE.Mesh(
-  stoneGeo,
-  new THREE.MeshBasicMaterial({ color: 0x2563eb, transparent: true, opacity: 0.45 })
-);
-ghostStone.visible = false;
-scene.add(ghostStone);
-
-const lastMarker = new THREE.Mesh(
-  new THREE.RingGeometry(0.14, 0.24, 24),
-  new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide })
-);
-lastMarker.rotation.x = -Math.PI / 2;
-lastMarker.visible = false;
-scene.add(lastMarker);
-
-const stoneMeshes = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(null));
-
-function gridToWorld(r, c) {
-  return { x: -HALF_SPAN + c * CELL_SIZE, z: -HALF_SPAN + r * CELL_SIZE };
-}
-
-function worldToGrid(x, z) {
-  const c = Math.round((x + HALF_SPAN) / CELL_SIZE);
-  const r = Math.round((z + HALF_SPAN) / CELL_SIZE);
-  if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) return { r, c };
-  return null;
-}
-
-function renderStoneMesh(r, c, color) {
-  if (stoneMeshes[r][c]) scene.remove(stoneMeshes[r][c]);
-  const mat = stoneMaterials[color] || stoneMaterials[1];
-  const mesh = new THREE.Mesh(stoneGeo, mat);
-  const { x, z } = gridToWorld(r, c);
-  mesh.position.set(x, 0.21, z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  scene.add(mesh);
-  stoneMeshes[r][c] = mesh;
-
-  lastMarker.position.set(x, 0.44, z);
-  lastMarker.visible = true;
-}
-
-function clearBoardMeshes() {
-  for (let r = 0; r < BOARD_SIZE; r++) {
-    for (let c = 0; c < BOARD_SIZE; c++) {
-      if (stoneMeshes[r][c]) {
-        scene.remove(stoneMeshes[r][c]);
-        stoneMeshes[r][c] = null;
-      }
-    }
-  }
-  lastMarker.visible = false;
-  ghostStone.visible = false;
-}
-
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
-let pointerDownPos = { x: 0, y: 0 };
-
-function getHitGrid(clientX, clientY) {
-  const rect = renderer.domElement.getBoundingClientRect();
-  pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-  pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObject(hitPlane);
-  return hits.length > 0 ? worldToGrid(hits[0].point.x, hits[0].point.z) : null;
-}
-
-function roleToColor(role) {
-  if (role === 'BLACK') return 1;
-  if (role === 'WHITE') return 2;
-  if (role === 'BLUE')  return 3;
-  return 0;
-}
-
-function canIMoveNow() {
-  if (gameOver) return false;
-  if (isLocalSolo) return true;
-  if (!syncedSeats.blackId || !syncedSeats.whiteId || !syncedSeats.blueId) return false;
-  return roleToColor(myRole) === currentTurn;
-}
-
-renderer.domElement.addEventListener('pointermove', (e) => {
-  if (!canIMoveNow()) {
-    ghostStone.visible = false;
-    return;
-  }
-  const cell = getHitGrid(e.clientX, e.clientY);
-  if (cell && board[cell.r][cell.c] === 0) {
-    const { x, z } = gridToWorld(cell.r, cell.c);
-    ghostStone.position.set(x, 0.21, z);
-    ghostStone.material.color.setHex(COLOR_META[currentTurn].ghostHex);
-    ghostStone.visible = true;
-  } else {
-    ghostStone.visible = false;
-  }
-});
-
-renderer.domElement.addEventListener('pointerdown', (e) => {
-  pointerDownPos = { x: e.clientX, y: e.clientY };
-});
-
-renderer.domElement.addEventListener('pointerup', (e) => {
-  const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-  if (dist > 6) return;
-  if (!canIMoveNow()) return;
-
-  const cell = getHitGrid(e.clientX, e.clientY);
-  if (!cell || board[cell.r][cell.c] !== 0) return;
-
-  if (isLocalSolo) {
-    applyMove(cell.r, cell.c, currentTurn);
-    return;
-  }
-
-  if (isHost) {
-    const myColor = roleToColor(myRole);
-    if (myColor === currentTurn && applyMove(cell.r, cell.c, myColor)) {
-      broadcastState();
-    }
-  } else if (hostConn && hostConn.open) {
-    hostConn.send({ type: 'MOVE_REQ', r: cell.r, c: cell.c });
-  }
-});
-
-// ================= 채팅 기능 =================
-function getRoleTag(role) {
-  if (role === 'BLACK') return '● 흑돌';
-  if (role === 'WHITE') return '○ 백돌';
-  if (role === 'BLUE')  return '🔵 파란돌';
-  return '👁 관전';
-}
-
-function appendChatMessage(senderId, senderTag, text) {
-  chatHistory.push({ senderId, senderTag, text });
-  if (chatHistory.length > 80) chatHistory.shift();
-  renderChat();
-}
-
-function renderChat() {
-  const listEl = document.getElementById('chatMessages');
-  if (chatHistory.length === 0) {
-    listEl.innerHTML = '<div style="color:#64748b;">플레이어와 관전자가 자유롭게 메시지를 보낼 수 있습니다.</div>';
-    return;
-  }
-  const meId = myPeerId || 'solo-me';
-  listEl.innerHTML = chatHistory.map(m => {
-    const isMine = m.senderId === meId;
-    const safeText = m.text
-      .replace(/&/g, '&')
-      .replace(/</g, '<')
-      .replace(/>/g, '>');
-    return `
-      <div class="chat-msg ${isMine ? 'mine' : ''}">
-        <span class="chat-sender">[${m.senderTag}${isMine ? '·나' : ''}]</span>${safeText}
-      </div>
-    `;
-  }).join('');
-  listEl.scrollTop = listEl.scrollHeight;
-}
-
-function sendChat() {
-  const input = document.getElementById('chatInput');
-  const text = input.value.trim();
-  if (!text) return;
-  input.value = '';
-
-  const meId = myPeerId || 'solo-me';
-  const tag = getRoleTag(myRole);
-
-  if (isLocalSolo || isHost) {
-    appendChatMessage(meId, tag, text);
-    if (!isLocalSolo) {
-      broadcastChat({ senderId: meId, senderTag: tag, text });
-    }
-  } else if (hostConn && hostConn.open) {
-    hostConn.send({ type: 'CHAT', text });
-  }
-}
-
-function broadcastChat(chatItem) {
-  if (!isHost) return;
-  const payload = { type: 'CHAT_BROADCAST', item: chatItem };
-  guestConns.forEach((c) => {
-    if (c.open) c.send(payload);
-  });
-}
-
-// ================= 역할(흑/백/파랑/관전) 선택 로직 =================
-function selectRole(desiredRole) {
-  if (isLocalSolo) return;
-
-  if (isHost) {
-    assignSeatOnHost(myPeerId, desiredRole);
-    broadcastState();
-    updateUI();
-  } else if (hostConn && hostConn.open) {
-    hostConn.send({ type: 'CLAIM_ROLE', role: desiredRole });
-  }
-}
-
-function clearPeerSeat(peerId) {
-  if (blackPeerId === peerId) blackPeerId = null;
-  if (whitePeerId === peerId) whitePeerId = null;
-  if (bluePeerId  === peerId) bluePeerId  = null;
-}
-
-function assignSeatOnHost(targetPeerId, desiredRole) {
-  if (desiredRole === 'SPECTATOR') {
-    clearPeerSeat(targetPeerId);
-  } else if (desiredRole === 'BLACK') {
-    if (!blackPeerId || blackPeerId === targetPeerId) {
-      clearPeerSeat(targetPeerId);
-      blackPeerId = targetPeerId;
-    }
-  } else if (desiredRole === 'WHITE') {
-    if (!whitePeerId || whitePeerId === targetPeerId) {
-      clearPeerSeat(targetPeerId);
-      whitePeerId = targetPeerId;
-    }
-  } else if (desiredRole === 'BLUE') {
-    if (!bluePeerId || bluePeerId === targetPeerId) {
-      clearPeerSeat(targetPeerId);
-      bluePeerId = targetPeerId;
-    }
-  }
-
-  syncedSeats = {
-    blackId: blackPeerId,
-    whiteId: whitePeerId,
-    blueId: bluePeerId,
-    totalUsers: 1 + guestConns.size
-  };
-  myRole = resolveRoleForPeer(myPeerId, syncedSeats);
-}
-
-function resolveRoleForPeer(peerId, seats) {
-  if (!peerId) return 'SPECTATOR';
-  if (seats.blackId === peerId) return 'BLACK';
-  if (seats.whiteId === peerId) return 'WHITE';
-  if (seats.blueId  === peerId) return 'BLUE';
-  return 'SPECTATOR';
-}
-
-// ================= 3인 오목 로직 및 승패 판정 =================
-function applyMove(r, c, color) {
-  if (board[r][c] !== 0 || gameOver) return false;
-  board[r][c] = color;
-  moveHistory.push({ r, c, color });
-  renderStoneMesh(r, c, color);
-  ghostStone.visible = false;
-
-  const winLine = checkFiveInARow(r, c, color);
-  if (winLine) {
-    gameOver = true;
-    winningCells = winLine;
-    highlightWinningStones(winLine);
-    showResultModal(color);
-  } else {
-    currentTurn = currentTurn === 1 ? 2 : (currentTurn === 2 ? 3 : 1);
-  }
-
-  updateUI();
-  return true;
-}
-
-function checkFiveInARow(r, c, color) {
-  const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
-  for (const [dr, dc] of dirs) {
-    const cells = [{ r, c }];
-    for (let step = 1; step < 5; step++) {
-      const nr = r + dr * step, nc = c + dc * step;
-      if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && board[nr][nc] === color) {
-        cells.push({ r: nr, c: nc });
-      } else break;
-    }
-    for (let step = 1; step < 5; step++) {
-      const nr = r - dr * step, nc = c - dc * step;
-      if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && board[nr][nc] === color) {
-        cells.push({ r: nr, c: nc });
-      } else break;
-    }
-    if (cells.length >= 5) return cells;
-  }
-  return null;
-}
-
-function highlightWinningStones(cells) {
-  cells.forEach(({ r, c }) => {
-    if (stoneMeshes[r][c]) stoneMeshes[r][c].material = winStoneMat;
-  });
-}
-
-function resetBoardState() {
-  board = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(0));
-  currentTurn = 1;
-  gameOver = false;
-  moveHistory = [];
-  winningCells = [];
-  clearBoardMeshes();
-  document.getElementById('resultModal').style.display = 'none';
-  updateUI();
-}
-
-function requestResetGame() {
-  if (isLocalSolo) {
-    resetBoardState();
-    return;
-  }
-  if (myRole === 'SPECTATOR') return;
-
-  if (isHost) {
-    resetBoardState();
-    broadcastState();
-  } else if (hostConn && hostConn.open) {
-    hostConn.send({ type: 'RESET_REQ' });
-  }
-}
-
-function startLocalSolo() {
-  isLocalSolo = true;
-  myRole = 'BLACK';
-  resetBoardState();
-  document.getElementById('roleBadge').innerText = '혼자 3인 연습 (흑·백·파랑 교대)';
-}
-
-function showResultModal(winnerColor) {
-  const meta = COLOR_META[winnerColor] || COLOR_META[1];
-  document.getElementById('resTitle').innerText = `${meta.label} 5목 승리!`;
-  document.getElementById('resDesc').innerText = `총 ${moveHistory.length}수 만에 3인 대국이 종료되었습니다.`;
-  document.getElementById('modalRematchBtn').style.display = (myRole === 'SPECTATOR' && !isLocalSolo) ? 'none' : 'inline-block';
-  document.getElementById('resultModal').style.display = 'flex';
-}
-
-function closeModal() {
-  document.getElementById('resultModal').style.display = 'none';
-}
-
-// ================= PeerJS 다중 접속 & 실시간 동기화 =================
 function initPeer() {
-  const roomId = 'gomoku3p-' + Math.random().toString(36).substring(2, 8);
+  const roomId = 'revolt4p-' + Math.random().toString(36).substring(2, 8);
   peer = isHost ? new Peer(roomId) : new Peer();
 
   peer.on('open', (id) => {
     myPeerId = id;
     if (isHost) {
-      myRole = 'SPECTATOR';
-      syncedSeats = { blackId: null, whiteId: null, blueId: null, totalUsers: 1 };
+      mySlot = 0;
+      registerPlayer(id, 0);
       const link = `${window.location.origin}${window.location.pathname}?room=${id}`;
       document.getElementById('inviteUrl').value = link;
       document.getElementById('copyBtn').disabled = false;
-      updateUI();
+      updateLobbyUI();
     } else {
+      document.getElementById('mapSelect').disabled = true;
       document.getElementById('inviteUrl').value = '방장 서버에 접속 중...';
+      setBadge('방장 연결 중...');
       hostConn = peer.connect(roomParam);
       bindGuestConn(hostConn);
     }
@@ -933,154 +788,177 @@ function initPeer() {
   if (isHost) {
     peer.on('connection', (c) => {
       c.on('open', () => {
+        if (players.size >= MAX_PLAYERS) {
+          c.send({ type: 'FULL' });
+          setTimeout(() => c.close(), 200);
+          return;
+        }
+        const slot = findFreeSlot();
+        if (slot === -1) { c.close(); return; }
         guestConns.set(c.peer, c);
-        syncedSeats.totalUsers = 1 + guestConns.size;
-        c.send({ type: 'STATE', state: getSyncPayload(), chatHistory });
-        broadcastState();
-        updateUI();
+        registerPlayer(c.peer, slot);
+        broadcastRoster();
+        updateLobbyUI();
       });
 
-      c.on('data', (msg) => {
-        if (msg.type === 'CLAIM_ROLE') {
-          assignSeatOnHost(c.peer, msg.role);
-          broadcastState();
-          updateUI();
-        } else if (msg.type === 'MOVE_REQ' && !gameOver) {
-          const senderRole = resolveRoleForPeer(c.peer, {
-            blackId: blackPeerId, whiteId: whitePeerId, blueId: bluePeerId
-          });
-          const senderColor = roleToColor(senderRole);
-          if (senderColor !== 0 && senderColor === currentTurn) {
-            if (applyMove(msg.r, msg.c, senderColor)) {
-              broadcastState();
-            }
-          }
-        } else if (msg.type === 'RESET_REQ') {
-          const senderRole = resolveRoleForPeer(c.peer, {
-            blackId: blackPeerId, whiteId: whitePeerId, blueId: bluePeerId
-          });
-          if (senderRole !== 'SPECTATOR') {
-            resetBoardState();
-            broadcastState();
-          }
-        } else if (msg.type === 'CHAT' && msg.text) {
-          const senderRole = resolveRoleForPeer(c.peer, {
-            blackId: blackPeerId, whiteId: whitePeerId, blueId: bluePeerId
-          });
-          const chatItem = {
-            senderId: c.peer,
-            senderTag: getRoleTag(senderRole),
-            text: String(msg.text).slice(0, 120)
-          };
-          appendChatMessage(chatItem.senderId, chatItem.senderTag, chatItem.text);
-          broadcastChat(chatItem);
-        }
-      });
+      c.on('data', (msg) => handleHostMsg(c.peer, msg));
 
       c.on('close', () => {
         guestConns.delete(c.peer);
-        clearPeerSeat(c.peer);
-        syncedSeats = {
-          blackId: blackPeerId,
-          whiteId: whitePeerId,
-          blueId: bluePeerId,
-          totalUsers: 1 + guestConns.size
-        };
-        broadcastState();
-        updateUI();
+        removePlayer(c.peer);
+        broadcastRoster();
+        updateLobbyUI();
+        updateLeaderboard();
       });
     });
   }
 
-  peer.on('error', () => {
-    document.getElementById('roleBadge').innerText = '연결 오류 - 새로고침 권장';
+  peer.on('error', () => setBadge('연결 오류 - 새로고침 권장'));
+}
+
+function findFreeSlot() {
+  const used = new Set(Array.from(players.values()).map(p => p.slot));
+  for (let i = 0; i < MAX_PLAYERS; i++) {
+    if (!used.has(i)) return i;
+  }
+  return -1;
+}
+
+function registerPlayer(peerId, slot) {
+  const spec = RC_SPECS[slot] || RC_SPECS[0];
+  players.set(peerId, {
+    peerId,
+    slot,
+    name: spec.name,
+    color: spec.color,
+    hex: spec.hex,
+    x: (slot - 1.5) * 2.6,
+    z: 0,
+    angle: Math.PI,
+    lap: 1,
+    progressScore: 0,
+    finishedRank: null
+  });
+  ensureCarMesh(peerId, spec.color);
+}
+
+function removePlayer(peerId) {
+  players.delete(peerId);
+  if (carMeshes.has(peerId)) {
+    scene.remove(carMeshes.get(peerId));
+    carMeshes.delete(peerId);
+  }
+}
+
+function ensureCarMesh(peerId, colorHex) {
+  if (carMeshes.has(peerId)) return carMeshes.get(peerId);
+  const mesh = createRCCarMesh(colorHex);
+  scene.add(mesh);
+  carMeshes.set(peerId, mesh);
+  return mesh;
+}
+
+function broadcastToGuests(payload, excludeId = null) {
+  guestConns.forEach((c, pid) => {
+    if (c.open && pid !== excludeId) c.send(payload);
   });
 }
 
-function getSyncPayload() {
-  return {
-    board,
-    currentTurn,
-    gameOver,
-    moveHistory,
-    winningCells,
-    blackId: blackPeerId,
-    whiteId: whitePeerId,
-    blueId: bluePeerId,
-    totalUsers: 1 + guestConns.size
-  };
+function broadcastRoster() {
+  const roster = Array.from(players.values()).map(p => ({ peerId: p.peerId, slot: p.slot }));
+  broadcastToGuests({ type: 'ROSTER', roster, mapKey: currentMapKey });
 }
 
-function broadcastState() {
+function onMapChanged() {
   if (!isHost) return;
-  const payload = { type: 'STATE', state: getSyncPayload() };
-  guestConns.forEach((c) => {
-    if (c.open) c.send(payload);
-  });
+  currentMapKey = document.getElementById('mapSelect').value;
+  document.getElementById('mapLabelBadge').innerText = MAPS[currentMapKey].title;
+  buildMapGeometry(currentMapKey);
+  broadcastRoster();
+}
+
+function handleHostMsg(senderId, msg) {
+  if (msg.type === 'POS') {
+    const p = players.get(senderId);
+    if (p) {
+      p.x = msg.x; p.z = msg.z; p.angle = msg.angle;
+      p.lap = msg.lap; p.progressScore = msg.progressScore;
+    }
+    broadcastToGuests({ type: 'POS', peerId: senderId, ...msg }, senderId);
+    updateLeaderboard();
+  } else if (msg.type === 'ITEM_EVENT') {
+    handleIncomingItemEvent(senderId, msg);
+    broadcastToGuests({ type: 'ITEM_EVENT', senderId, ...msg }, senderId);
+  } else if (msg.type === 'FINISH') {
+    recordFinish(senderId, msg.timeMs);
+  }
 }
 
 function bindGuestConn(conn) {
   conn.on('open', () => {
-    document.getElementById('inviteUrl').value = '3인 오목 방에 연결되었습니다';
+    setBadge('방장 연결 완료 · 출발 대기 중');
+    document.getElementById('inviteUrl').value = '리볼트 4인 방에 입장했습니다';
+    document.getElementById('startBtn').style.display = 'none';
   });
 
   conn.on('data', (msg) => {
-    if (msg.type === 'STATE') {
-      if (Array.isArray(msg.chatHistory) && chatHistory.length === 0) {
-        chatHistory = msg.chatHistory;
-        renderChat();
+    if (msg.type === 'FULL') {
+      setBadge('정원 초과 (최대 4명)');
+    } else if (msg.type === 'ROSTER') {
+      if (msg.mapKey && msg.mapKey !== currentMapKey) {
+        currentMapKey = msg.mapKey;
+        document.getElementById('mapSelect').value = currentMapKey;
+        document.getElementById('mapLabelBadge').innerText = MAPS[currentMapKey].title;
+        buildMapGeometry(currentMapKey);
       }
-      applyRemoteState(msg.state);
-    } else if (msg.type === 'CHAT_BROADCAST' && msg.item) {
-      appendChatMessage(msg.item.senderId, msg.item.senderTag, msg.item.text);
+      const nextIds = new Set(msg.roster.map(r => r.peerId));
+      Array.from(players.keys()).forEach(pid => { if (!nextIds.has(pid)) removePlayer(pid); });
+      msg.roster.forEach(item => {
+        if (item.peerId === myPeerId) mySlot = item.slot;
+        if (!players.has(item.peerId)) registerPlayer(item.peerId, item.slot);
+      });
+      setBadge(`대기 중 (${players.size}/${MAX_PLAYERS}명 접속)`);
+      updateLeaderboard();
+    } else if (msg.type === 'START') {
+      currentMapKey = msg.mapKey || currentMapKey;
+      beginRace(false);
+    } else if (msg.type === 'POS') {
+      const p = players.get(msg.peerId);
+      if (p) {
+        p.x = msg.x; p.z = msg.z; p.angle = msg.angle;
+        p.lap = msg.lap; p.progressScore = msg.progressScore;
+      }
+      updateLeaderboard();
+    } else if (msg.type === 'ITEM_EVENT') {
+      handleIncomingItemEvent(msg.senderId, msg);
+    } else if (msg.type === 'RANK_UPDATE') {
+      finishedOrder = msg.finishedOrder;
+      finishedOrder.forEach((item, idx) => {
+        const p = players.get(item.peerId);
+        if (p) p.finishedRank = idx + 1;
+      });
+      renderFinishModal();
+      updateLeaderboard();
     }
   });
 
   conn.on('close', () => {
-    document.getElementById('roleBadge').innerText = '방장과 연결 종료됨';
+    setBadge('방장 연결 종료');
+    isRacing = false;
   });
 }
 
-function applyRemoteState(state) {
-  const wasGameOver = gameOver;
-  board = state.board;
-  currentTurn = state.currentTurn;
-  gameOver = state.gameOver;
-  moveHistory = state.moveHistory;
-  winningCells = state.winningCells || [];
-
-  syncedSeats = {
-    blackId: state.blackId,
-    whiteId: state.whiteId,
-    blueId: state.blueId,
-    totalUsers: state.totalUsers || 1
-  };
-  myRole = resolveRoleForPeer(myPeerId, syncedSeats);
-
-  clearBoardMeshes();
-  for (let r = 0; r < BOARD_SIZE; r++) {
-    for (let c = 0; c < BOARD_SIZE; c++) {
-      if (board[r][c] !== 0) renderStoneMesh(r, c, board[r][c]);
-    }
-  }
-  if (moveHistory.length > 0) {
-    const last = moveHistory[moveHistory.length - 1];
-    const { x, z } = gridToWorld(last.r, last.c);
-    lastMarker.position.set(x, 0.44, z);
-    lastMarker.visible = true;
-  }
-  if (gameOver && winningCells.length > 0) {
-    highlightWinningStones(winningCells);
-    if (!wasGameOver) {
-      const last = moveHistory[moveHistory.length - 1];
-      if (last) showResultModal(last.color);
-    }
-  } else if (!gameOver) {
-    document.getElementById('resultModal').style.display = 'none';
-  }
-
-  updateUI();
+function updateLobbyUI() {
+  if (!isHost) return;
+  const count = players.size;
+  setBadge(`방장 대기실 (${count}/${MAX_PLAYERS}명 접속)`);
+  const btn = document.getElementById('startBtn');
+  btn.innerText = `레이스 시작 (${count}/${MAX_PLAYERS}명)`;
+  btn.disabled = count < 2;
+  updateLeaderboard();
 }
+
+function setBadge(txt) { document.getElementById('connBadge').innerText = txt; }
 
 function copyInvite() {
   const el = document.getElementById('inviteUrl');
@@ -1088,114 +966,546 @@ function copyInvite() {
   navigator.clipboard.writeText(el.value);
   const btn = document.getElementById('copyBtn');
   btn.innerText = '복사됨';
-  setTimeout(() => btn.innerText = '초대 링크 복사', 1500);
+  setTimeout(() => btn.innerText = '링크 복사', 1500);
 }
 
-function updateUI() {
-  const hasBlack = isLocalSolo ? true : Boolean(syncedSeats.blackId);
-  const hasWhite = isLocalSolo ? true : Boolean(syncedSeats.whiteId);
-  const hasBlue  = isLocalSolo ? true : Boolean(syncedSeats.blueId);
-  const totalUsers = isLocalSolo ? 1 : syncedSeats.totalUsers;
-  const seatedCount = (hasBlack ? 1 : 0) + (hasWhite ? 1 : 0) + (hasBlue ? 1 : 0);
-  const specCount = isLocalSolo ? 0 : Math.max(0, totalUsers - seatedCount);
-
-  document.getElementById('totalUserText').innerText = `접속 ${totalUsers}명`;
-
-  const btnBlack = document.getElementById('btnPickBlack');
-  const btnWhite = document.getElementById('btnPickWhite');
-  const btnBlue  = document.getElementById('btnPickBlue');
-  const btnSpec  = document.getElementById('btnPickSpec');
-
-  btnBlack.classList.toggle('selected', !isLocalSolo && myRole === 'BLACK');
-  btnWhite.classList.toggle('selected', !isLocalSolo && myRole === 'WHITE');
-  btnBlue.classList.toggle('selected',  !isLocalSolo && myRole === 'BLUE');
-  btnSpec.classList.toggle('selected',  !isLocalSolo && myRole === 'SPECTATOR');
-
-  btnBlack.disabled = isLocalSolo || (hasBlack && myRole !== 'BLACK');
-  btnWhite.disabled = isLocalSolo || (hasWhite && myRole !== 'WHITE');
-  btnBlue.disabled  = isLocalSolo || (hasBlue  && myRole !== 'BLUE');
-  btnSpec.disabled  = isLocalSolo;
-
-  document.getElementById('subBlack').innerText = !hasBlack ? '착석' : (myRole === 'BLACK' ? '내 자리' : '착석됨');
-  document.getElementById('subWhite').innerText = !hasWhite ? '착석' : (myRole === 'WHITE' ? '내 자리' : '착석됨');
-  document.getElementById('subBlue').innerText  = !hasBlue  ? '착석' : (myRole === 'BLUE'  ? '내 자리' : '착석됨');
-  document.getElementById('subSpec').innerText  = `${specCount}명`;
-
-  const badgeMap = {
-    BLACK: '● 흑돌 플레이어 (1순서)',
-    WHITE: '○ 백돌 플레이어 (2순서)',
-    BLUE:  '🔵 파란돌 플레이어 (3순서)',
-    SPECTATOR: '👁 실시간 관전 모드'
-  };
-  if (!isLocalSolo) {
-    document.getElementById('roleBadge').innerText = badgeMap[myRole];
-  }
-
-  const myStateMap = {
-    BLACK: '흑돌',
-    WHITE: '백돌',
-    BLUE: '파란돌',
-    SPECTATOR: '관전자'
-  };
-  document.getElementById('myRoleVal').innerText = isLocalSolo ? '흑·백·파랑' : myStateMap[myRole];
-
-  document.getElementById('statusBlack').innerText = !hasBlack ? '빈자리' : (myRole === 'BLACK' ? '착석 중 (나)' : '착석 완료');
-  document.getElementById('statusWhite').innerText = !hasWhite ? '빈자리' : (myRole === 'WHITE' ? '착석 중 (나)' : '착석 완료');
-  document.getElementById('statusBlue').innerText  = !hasBlue  ? '빈자리' : (myRole === 'BLUE'  ? '착석 중 (나)' : '착석 완료');
-  document.getElementById('moveCountVal').innerText = moveHistory.length;
-
-  document.getElementById('resetGameBtn').disabled = (!isLocalSolo && myRole === 'SPECTATOR');
-
-  document.getElementById('cardBlack').classList.toggle('active-turn', !gameOver && currentTurn === 1);
-  document.getElementById('cardWhite').classList.toggle('active-turn', !gameOver && currentTurn === 2);
-  document.getElementById('cardBlue').classList.toggle('active-turn',  !gameOver && currentTurn === 3);
-
-  const banner = document.getElementById('turnBanner');
-  if (gameOver) {
-    const last = moveHistory[moveHistory.length - 1];
-    const winMeta = last ? COLOR_META[last.color] : COLOR_META[1];
-    banner.innerText = `대국 종료 · ${winMeta.label} 승리`;
-  } else if (!isLocalSolo && (!hasBlack || !hasWhite || !hasBlue)) {
-    const emptyList = [];
-    if (!hasBlack) emptyList.push('흑돌');
-    if (!hasWhite) emptyList.push('백돌');
-    if (!hasBlue)  emptyList.push('파란돌');
-    banner.innerText = `3인 착석 대기 중 (${emptyList.join(', ')} 자리 선택 필요)`;
+// ================= 레이스 시작 및 AI 구성 =================
+function startRace() {
+  if (isHost && players.size >= 2) {
+    currentMapKey = document.getElementById('mapSelect').value;
+    broadcastToGuests({ type: 'START', mapKey: currentMapKey });
+    beginRace(false);
   } else {
-    const turnMeta = COLOR_META[currentTurn];
-    const myTurnNote = canIMoveNow() ? ' (내 차례입니다!)' : (myRole === 'SPECTATOR' ? ' (관전 중)' : '');
-    banner.innerText = `${turnMeta.short} 차례${myTurnNote}`;
+    startSolo();
   }
+}
 
-  const logEl = document.getElementById('moveLog');
-  if (moveHistory.length === 0) {
-    logEl.innerHTML = '대국이 시작되면 좌표가 기록됩니다.';
-  } else {
-    const lines = [];
-    for (let i = moveHistory.length - 1; i >= 0; i--) {
-      const m = moveHistory[i];
-      const meta = COLOR_META[m.color] || COLOR_META[1];
-      const coord = `${COL_LABELS[m.c]}${BOARD_SIZE - m.r}`;
-      lines.push(`<div><strong>${i + 1}수</strong> ${meta.short} → ${coord}</div>`);
+function startSolo() {
+  currentMapKey = document.getElementById('mapSelect').value;
+  beginRace(true);
+}
+
+function beginRace(solo) {
+  isSolo = solo;
+  isRacing = true;
+  finishedOrder = [];
+  raceStartTime = performance.now();
+
+  document.getElementById('mapLabelBadge').innerText = MAPS[currentMapKey].title;
+  buildMapGeometry(currentMapKey);
+
+  // 기존 차량 메시 정리 후 재구성
+  Array.from(carMeshes.keys()).forEach(pid => {
+    scene.remove(carMeshes.get(pid));
+    carMeshes.delete(pid);
+  });
+  aiCars = [];
+
+  if (solo) {
+    players.clear();
+    mySlot = 0;
+    registerPlayer('solo-me', 0);
+    // AI 라이벌 3대 추가
+    for (let s = 1; s < 4; s++) {
+      const aiId = `ai-${s}`;
+      registerPlayer(aiId, s);
+      aiCars.push({
+        peerId: aiId,
+        slot: s,
+        x: (s - 1.5) * 2.6,
+        z: 0,
+        angle: Math.PI,
+        speed: 32 + s * 2.2,
+        wpIndex: 1,
+        lap: 1,
+        spinTimer: 0,
+        finished: false
+      });
     }
-    logEl.innerHTML = lines.join('');
+  } else {
+    players.forEach(p => {
+      p.x = (p.slot - 1.5) * 2.6;
+      p.z = 0;
+      p.angle = Math.PI;
+      p.lap = 1;
+      p.progressScore = 0;
+      p.finishedRank = null;
+      ensureCarMesh(p.peerId, p.color);
+    });
+  }
+
+  myCar.x = (mySlot - 1.5) * 2.6;
+  myCar.z = 0;
+  myCar.angle = Math.PI;
+  myCar.speed = 0;
+  myCar.lap = 1;
+  myCar.wpIndex = 0;
+  myCar.progressScore = 0;
+  myCar.heldItem = null;
+  myCar.turboTimer = 0;
+  myCar.spinTimer = 0;
+  myCar.finished = false;
+
+  updateItemHUD();
+  document.getElementById('resultModal').style.display = 'none';
+  document.getElementById('restartBtn').style.display = (isHost || solo) ? 'inline-block' : 'none';
+
+  lastTime = performance.now();
+  updateLeaderboard();
+  requestAnimationFrame(loop);
+}
+
+// ================= 리볼트 아이템 발사 및 피격 처리 =================
+function showToast(text) {
+  const el = document.getElementById('toastMsg');
+  el.innerText = text;
+  el.style.display = 'block';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = 'none'; }, 2000);
+}
+
+function updateItemHUD() {
+  const iconEl = document.getElementById('itemIcon');
+  const nameEl = document.getElementById('itemName');
+  if (myCar.heldItem) {
+    iconEl.innerText = myCar.heldItem.icon;
+    nameEl.innerText = myCar.heldItem.name;
+  } else {
+    iconEl.innerText = '⚡';
+    nameEl.innerText = '아이템 없음';
   }
 }
+
+function useHeldItem() {
+  if (!isRacing || !myCar.heldItem || myCar.finished) return;
+  const item = myCar.heldItem;
+  myCar.heldItem = null;
+  updateItemHUD();
+
+  const meId = myPeerId || 'solo-me';
+
+  if (item.id === 'BATTERY') {
+    myCar.turboTimer = 2.6;
+    showToast('🔋 터보 배터리 가동! 최고 속도 돌파!');
+  } else if (item.id === 'ROCKET') {
+    spawnProjectile(myCar.x, myCar.z, myCar.angle, meId);
+    showToast('🚀 폭죽 미사일 발사!');
+    sendItemEvent({ kind: 'ROCKET', x: myCar.x, z: myCar.z, angle: myCar.angle });
+  } else if (item.id === 'BALLOON') {
+    const bx = myCar.x - Math.sin(myCar.angle) * 4.5;
+    const bz = myCar.z - Math.cos(myCar.angle) * 4.5;
+    spawnWaterHazard(bx, bz);
+    showToast('💧 후방 물풍선 투척!');
+    sendItemEvent({ kind: 'BALLOON', x: bx, z: bz });
+  } else if (item.id === 'SHOCK') {
+    showToast('⚡ 전기 충격파 방출!');
+    triggerShockwave(myCar.x, myCar.z, meId);
+    sendItemEvent({ kind: 'SHOCK', x: myCar.x, z: myCar.z });
+  }
+}
+
+function sendItemEvent(ev) {
+  if (isSolo) return;
+  if (isHost) {
+    broadcastToGuests({ type: 'ITEM_EVENT', senderId: myPeerId, ...ev });
+  } else if (hostConn && hostConn.open) {
+    hostConn.send({ type: 'ITEM_EVENT', ...ev });
+  }
+}
+
+function handleIncomingItemEvent(senderId, ev) {
+  if (ev.kind === 'ROCKET') {
+    spawnProjectile(ev.x, ev.z, ev.angle, senderId);
+  } else if (ev.kind === 'BALLOON') {
+    spawnWaterHazard(ev.x, ev.z);
+  } else if (ev.kind === 'SHOCK') {
+    const dist = Math.hypot(myCar.x - ev.x, myCar.z - ev.z);
+    if (dist < 26 && myCar.spinTimer <= 0) {
+      myCar.spinTimer = 1.6;
+      showToast('⚡ 상대의 전기 충격파에 감전되었습니다!');
+    }
+  }
+}
+
+function spawnProjectile(x, z, angle, ownerId) {
+  const mesh = new THREE.Mesh(
+    new THREE.ConeGeometry(0.45, 1.8, 10),
+    new THREE.MeshBasicMaterial({ color: 0xef4444 })
+  );
+  mesh.rotation.x = Math.PI / 2;
+  mesh.rotation.y = angle;
+  mesh.position.set(x, 0.8, z);
+  worldGroup.add(mesh);
+  projectiles.push({ x, z, angle, ownerId, mesh, ttl: 3.0 });
+}
+
+function spawnWaterHazard(x, z) {
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.1, 2.1, 0.14, 18),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 })
+  );
+  mesh.position.set(x, 0.12, z);
+  worldGroup.add(mesh);
+  hazards.push({ x, z, mesh, ttl: 14.0 });
+}
+
+function triggerShockwave(sx, sz, ownerId) {
+  if (isSolo) {
+    aiCars.forEach(ai => {
+      if (Math.hypot(ai.x - sx, ai.z - sz) < 28) ai.spinTimer = 1.6;
+    });
+  }
+}
+
+// ================= 물리 주행 및 트랙 진행도 계산 =================
+function update(dt) {
+  const cfg = MAPS[currentMapKey] || MAPS.HOOD;
+  const meId = myPeerId || 'solo-me';
+
+  if (myCar.turboTimer > 0) myCar.turboTimer -= dt;
+  if (myCar.spinTimer > 0) {
+    myCar.spinTimer -= dt;
+    myCar.angle += 9.5 * dt;
+    myCar.speed *= Math.pow(0.2, dt);
+  } else {
+    const maxSpeed = myCar.turboTimer > 0 ? 64 : 44;
+    const accel = myCar.turboTimer > 0 ? 55 : 34;
+
+    if (keys['ArrowUp']) myCar.speed += accel * dt;
+    else if (keys['ArrowDown']) myCar.speed -= 42 * dt;
+    else myCar.speed *= Math.pow(0.25, dt);
+
+    myCar.speed = Math.max(-16, Math.min(maxSpeed, myCar.speed));
+
+    const steerDir = (keys['ArrowLeft'] ? 1 : 0) - (keys['ArrowRight'] ? 1 : 0);
+    if (Math.abs(myCar.speed) > 1.2) {
+      const reverseFactor = myCar.speed >= 0 ? 1 : -1;
+      myCar.angle += steerDir * 2.55 * reverseFactor * dt;
+    }
+  }
+
+  myCar.x += Math.sin(myCar.angle) * myCar.speed * dt;
+  myCar.z += Math.cos(myCar.angle) * myCar.speed * dt;
+
+  // 트랙 이탈 방지(연석 바운스) 및 웨이포인트/랩 판정
+  let nearestIdx = 0;
+  let minDist = Infinity;
+  for (let i = 0; i < trackPoints.length; i++) {
+    const d = Math.hypot(myCar.x - trackPoints[i].x, myCar.z - trackPoints[i].z);
+    if (d < minDist) {
+      minDist = d;
+      nearestIdx = i;
+    }
+  }
+
+  const maxAllowed = cfg.roadWidth / 2 - 0.8;
+  if (minDist > maxAllowed) {
+    const tp = trackPoints[nearestIdx];
+    const pushX = tp.x - myCar.x;
+    const pushZ = tp.z - myCar.z;
+    const len = Math.hypot(pushX, pushZ) || 1;
+    myCar.x = tp.x - (pushX / len) * maxAllowed;
+    myCar.z = tp.z - (pushZ / len) * maxAllowed;
+    myCar.speed *= 0.86;
+  }
+
+  // 랩(바퀴) 카운트 갱신
+  const totalSamples = trackPoints.length;
+  const prevIdx = myCar.wpIndex;
+  if (prevIdx > totalSamples * 0.8 && nearestIdx < totalSamples * 0.2) {
+    myCar.lap += 1;
+    if (myCar.lap <= TOTAL_LAPS) {
+      showToast(`🏁 LAP ${myCar.lap} / ${TOTAL_LAPS}`);
+    }
+  } else if (prevIdx < totalSamples * 0.2 && nearestIdx > totalSamples * 0.8) {
+    myCar.lap = Math.max(1, myCar.lap - 1);
+  }
+  myCar.wpIndex = nearestIdx;
+  myCar.progressScore = (myCar.lap - 1) * totalSamples + nearestIdx;
+
+  // 번개 픽업 획득 체크
+  pickupMeshes.forEach(bolt => {
+    bolt.rotation.y += 2.6 * dt;
+    if (!bolt.userData.active) {
+      bolt.userData.respawnTimer -= dt;
+      if (bolt.userData.respawnTimer <= 0) {
+        bolt.userData.active = true;
+        bolt.visible = true;
+      }
+      return;
+    }
+    if (Math.hypot(myCar.x - bolt.position.x, myCar.z - bolt.position.z) < 2.2) {
+      bolt.userData.active = false;
+      bolt.visible = false;
+      bolt.userData.respawnTimer = 6.0;
+      if (!myCar.heldItem) {
+        myCar.heldItem = ITEMS[Math.floor(Math.random() * ITEMS.length)];
+        updateItemHUD();
+        showToast(`${myCar.heldItem.icon} ${myCar.heldItem.name} 획득!`);
+      }
+    }
+  });
+
+  // 투사체(폭죽 미사일) 이동 및 피격 판정
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const pr = projectiles[i];
+    pr.ttl -= dt;
+    pr.x += Math.sin(pr.angle) * 78 * dt;
+    pr.z += Math.cos(pr.angle) * 78 * dt;
+    pr.mesh.position.set(pr.x, 0.8, pr.z);
+
+    if (pr.ownerId !== meId && Math.hypot(myCar.x - pr.x, myCar.z - pr.z) < 2.1 && myCar.spinTimer <= 0) {
+      myCar.spinTimer = 1.5;
+      showToast('🚀 폭죽 미사일에 명중되었습니다!');
+      pr.ttl = 0;
+    }
+    if (isSolo) {
+      aiCars.forEach(ai => {
+        if (pr.ownerId !== ai.peerId && Math.hypot(ai.x - pr.x, ai.z - pr.z) < 2.2) {
+          ai.spinTimer = 1.5;
+          pr.ttl = 0;
+        }
+      });
+    }
+    if (pr.ttl <= 0) {
+      worldGroup.remove(pr.mesh);
+      projectiles.splice(i, 1);
+    }
+  }
+
+  // 물풍선 함정 판정
+  for (let i = hazards.length - 1; i >= 0; i--) {
+    const hz = hazards[i];
+    hz.ttl -= dt;
+    if (Math.hypot(myCar.x - hz.x, myCar.z - hz.z) < 2.1 && myCar.spinTimer <= 0) {
+      myCar.spinTimer = 1.35;
+      showToast('💧 물풍선 웅덩이를 밟아 미끄러졌습니다!');
+      hz.ttl = 0;
+    }
+    if (hz.ttl <= 0) {
+      worldGroup.remove(hz.mesh);
+      hazards.splice(i, 1);
+    }
+  }
+
+  // 혼자 연습 모드 AI 3대 주행
+  if (isSolo) {
+    aiCars.forEach(ai => {
+      if (ai.spinTimer > 0) {
+        ai.spinTimer -= dt;
+        ai.angle += 8 * dt;
+        return;
+      }
+      const targetPt = trackPoints[ai.wpIndex];
+      const desiredAngle = Math.atan2(targetPt.x - ai.x, targetPt.z - ai.z);
+      let diff = desiredAngle - ai.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      ai.angle += Math.max(-2.6 * dt, Math.min(2.6 * dt, diff));
+      ai.x += Math.sin(ai.angle) * ai.speed * dt;
+      ai.z += Math.cos(ai.angle) * ai.speed * dt;
+
+      if (Math.hypot(targetPt.x - ai.x, targetPt.z - ai.z) < 6.5) {
+        ai.wpIndex = (ai.wpIndex + 1) % trackPoints.length;
+        if (ai.wpIndex === 1) {
+          ai.lap += 1;
+          if (!ai.finished && ai.lap > TOTAL_LAPS) {
+            ai.finished = true;
+            recordFinish(ai.peerId, performance.now() - raceStartTime);
+          }
+        }
+      }
+      const pObj = players.get(ai.peerId);
+      if (pObj) {
+        pObj.x = ai.x; pObj.z = ai.z; pObj.angle = ai.angle;
+        pObj.lap = Math.min(TOTAL_LAPS, ai.lap);
+        pObj.progressScore = (ai.lap - 1) * trackPoints.length + ai.wpIndex;
+      }
+    });
+  }
+
+  // 내 상태 동기화
+  const myObj = players.get(meId);
+  if (myObj) {
+    myObj.x = myCar.x;
+    myObj.z = myCar.z;
+    myObj.angle = myCar.angle;
+    myObj.lap = Math.min(TOTAL_LAPS, myCar.lap);
+    myObj.progressScore = myCar.progressScore;
+  }
+
+  if (!isSolo) {
+    const posMsg = {
+      type: 'POS',
+      peerId: meId,
+      x: Number(myCar.x.toFixed(2)),
+      z: Number(myCar.z.toFixed(2)),
+      angle: Number(myCar.angle.toFixed(3)),
+      lap: Math.min(TOTAL_LAPS, myCar.lap),
+      progressScore: myCar.progressScore
+    };
+    if (isHost) broadcastToGuests(posMsg);
+    else if (hostConn && hostConn.open) hostConn.send(posMsg);
+  }
+
+  // 완주 판정 (3 LAPS 통과)
+  if (!myCar.finished && myCar.lap > TOTAL_LAPS) {
+    myCar.finished = true;
+    const elapsed = performance.now() - raceStartTime;
+    if (isSolo || isHost) {
+      recordFinish(meId, elapsed);
+    } else if (hostConn && hostConn.open) {
+      hostConn.send({ type: 'FINISH', timeMs: elapsed });
+      recordFinish(meId, elapsed);
+    }
+  }
+
+  // 모든 차량 메시 위치 및 추격 카메라 업데이트
+  players.forEach((p, pid) => {
+    const mesh = ensureCarMesh(pid, p.color);
+    mesh.position.set(p.x, 0.05, p.z);
+    mesh.rotation.y = p.angle + Math.PI;
+  });
+
+  const camDist = myCar.turboTimer > 0 ? 11.2 : 9.4;
+  const camHeight = 4.3;
+  const targetCamX = myCar.x - Math.sin(myCar.angle) * camDist;
+  const targetCamZ = myCar.z - Math.cos(myCar.angle) * camDist;
+  camera.position.lerp(new THREE.Vector3(targetCamX, camHeight, targetCamZ), 0.16);
+  camera.lookAt(
+    myCar.x + Math.sin(myCar.angle) * 6,
+    1.1,
+    myCar.z + Math.cos(myCar.angle) * 6
+  );
+
+  updateLeaderboard();
+}
+
+function recordFinish(peerId, timeMs) {
+  if (finishedOrder.some(item => item.peerId === peerId)) return;
+  const p = players.get(peerId);
+  if (!p) return;
+  p.finishedRank = finishedOrder.length + 1;
+  finishedOrder.push({
+    peerId,
+    name: p.name,
+    hex: p.hex,
+    timeSec: (timeMs / 1000).toFixed(2)
+  });
+  if (isHost) broadcastToGuests({ type: 'RANK_UPDATE', finishedOrder });
+  renderFinishModal();
+  updateLeaderboard();
+}
+
+function renderFinishModal() {
+  const meId = myPeerId || 'solo-me';
+  if (!finishedOrder.some(f => f.peerId === meId)) return;
+
+  const ranked = [...finishedOrder];
+  const remaining = Array.from(players.values())
+    .filter(p => !ranked.some(r => r.peerId === p.peerId))
+    .sort((a, b) => b.progressScore - a.progressScore);
+
+  const listEl = document.getElementById('finalRankList');
+  listEl.innerHTML = '';
+
+  ranked.forEach((r, i) => {
+    const row = document.createElement('div');
+    row.className = 'rank-item';
+    row.innerHTML = `
+      <span><strong style="color:${r.hex};">${i + 1}위</strong> · ${r.name}${r.peerId === meId ? ' (나)' : ''}</span>
+      <span>${r.timeSec}초 완주</span>
+    `;
+    listEl.appendChild(row);
+  });
+
+  remaining.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'rank-item';
+    row.style.color = '#64748b';
+    row.innerHTML = `
+      <span>${ranked.length + i + 1}위 · ${p.name}</span>
+      <span>LAP ${p.lap}/${TOTAL_LAPS} 주행 중</span>
+    `;
+    listEl.appendChild(row);
+  });
+
+  const myRank = ranked.findIndex(r => r.peerId === meId) + 1;
+  document.getElementById('resTitle').innerText = `FINAL ${myRank}위 달성!`;
+  document.getElementById('resDesc').innerText = `${MAPS[currentMapKey].title} · 3 LAPS 완주`;
+  document.getElementById('resultModal').style.display = 'flex';
+}
+
+function updateLeaderboard() {
+  const meId = myPeerId || 'solo-me';
+  const list = Array.from(players.values()).sort((a, b) => {
+    if (a.finishedRank && b.finishedRank) return a.finishedRank - b.finishedRank;
+    if (a.finishedRank) return -1;
+    if (b.finishedRank) return 1;
+    return b.progressScore - a.progressScore;
+  });
+
+  const maxScore = TOTAL_LAPS * (trackPoints.length || 240);
+  const wrap = document.getElementById('leaderboardWrap');
+  wrap.innerHTML = list.map((p, idx) => {
+    const rank = idx + 1;
+    const isMe = p.peerId === meId;
+    const pct = p.finishedRank ? 100 : Math.min(100, Math.round((p.progressScore / maxScore) * 100));
+    return `
+      <div class="progress-row ${isMe ? 'is-me' : ''}">
+        <div class="progress-label">
+          <span>
+            <i class="rank-tag ${rank === 1 ? 'rank-1' : ''}">${rank}위</i>
+            <span style="color:${p.hex};">■</span> ${p.name}${isMe ? ' (나)' : ''}
+          </span>
+          <span>LAP ${p.lap}/${TOTAL_LAPS} (${pct}%)</span>
+        </div>
+        <div class="bar-bg">
+          <div class="bar-fill" style="width:${pct}%; background:${p.hex};"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const myIdx = list.findIndex(p => p.peerId === meId);
+  const myRank = myIdx >= 0 ? myIdx + 1 : 1;
+  document.getElementById('hudLapRank').innerText = `POS ${myRank}/${list.length} · LAP ${Math.min(TOTAL_LAPS, myCar.lap)}/${TOTAL_LAPS}`;
+  document.getElementById('myRankVal').innerText = `${myRank}위 / ${list.length}명`;
+  document.getElementById('speedVal').innerText = Math.abs(Math.round(myCar.speed * 1.6));
+  document.getElementById('statusVal').innerText = myCar.spinTimer > 0
+    ? '스핀/감전!'
+    : (myCar.turboTimer > 0 ? '터보 가속!' : '정상 주행');
+}
+
+function loop(now) {
+  if (!isRacing) return;
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+document.addEventListener('keydown', e => {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) {
+    e.preventDefault();
+  }
+  if (e.key === ' ' && !e.repeat) useHeldItem();
+  keys[e.key] = true;
+});
+document.addEventListener('keyup', e => { keys[e.key] = false; });
 
 window.addEventListener('resize', () => {
-  camera.aspect = container.clientWidth / container.clientHeight;
+  camera.aspect = viewport.clientWidth / viewport.clientHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setSize(viewport.clientWidth, viewport.clientHeight);
 });
 
-function animate() {
-  requestAnimationFrame(animate);
-  controls.update();
-  renderer.render(scene, camera);
-}
-
+buildMapGeometry('HOOD');
 initPeer();
-animate();
+camera.position.set(0, 6, 12);
+camera.lookAt(0, 1, -10);
+renderer.render(scene, camera);
 </script>
 </body>
 </html>
