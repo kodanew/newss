@@ -687,4 +687,91 @@ function drawRivalGhost() {
     const label = `RIVAL ${diffM >= 0 ? '+' : ''}${Math.round(diffM)}m`;
 
     ctx.save();
-    ctx.fillStyle = 'rgba(220, 38, 38, 0.9
+    ctx.fillStyle = 'rgba(220, 38, 38, 0.9)';
+    ctx.fillRect(oppX - 18, badgeY, car.w + 36, 20);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, oppX + car.w / 2, badgeY + 13);
+    ctx.restore();
+  }
+}
+
+function render() {
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(ROAD_LEFT, 0, ROAD_WIDTH, canvas.height);
+
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([24, 36]);
+  ctx.lineDashOffset = -stripeOffset;
+  for (let i = 1; i < LANE_COUNT; i++) {
+    const lx = ROAD_LEFT + i * LANE_WIDTH;
+    ctx.beginPath();
+    ctx.moveTo(lx, 0);
+    ctx.lineTo(lx, canvas.height);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  drawRivalGhost();
+
+  obstacles.forEach(ob => {
+    drawMiniCar(ob.x, ob.y, ob.w, ob.h, ob.color, false);
+  });
+
+  if (car.invulnTimer <= 0 || Math.floor(car.invulnTimer * 16) % 2 === 0) {
+    drawMiniCar(car.x, car.y, car.w, car.h, '#3b82f6', true);
+  }
+}
+
+function updateUI() {
+  const myM = Math.floor(car.distance);
+  const oppM = Math.floor(oppState.distance);
+  document.getElementById('myDistText').innerText = `${myM}m / ${GOAL_METERS}m`;
+  document.getElementById('oppDistText').innerText = `${oppM}m / ${GOAL_METERS}m`;
+  document.getElementById('myBar').style.width = `${Math.min(100, (myM / GOAL_METERS) * 100)}%`;
+  document.getElementById('oppBar').style.width = `${Math.min(100, (oppM / GOAL_METERS) * 100)}%`;
+
+  document.getElementById('speedVal').innerText = Math.round(car.speed * 0.45);
+  document.getElementById('hitVal').innerText = car.hits;
+  document.getElementById('oppSpeedVal').innerText = oppState.speed;
+
+  const diff = myM - oppM;
+  document.getElementById('gapVal').innerText = diff >= 0 ? `+${diff}m 선두` : `${diff}m 뒤처짐`;
+}
+
+function endRace(won, desc) {
+  if (!isRacing) return;
+  isRacing = false;
+  document.getElementById('resultModal').style.display = 'flex';
+  document.getElementById('resTitle').innerText = isSolo ? '완주 성공' : (won ? 'VICTORY · 승리' : 'DEFEAT · 패배');
+  document.getElementById('resDesc').innerText = desc;
+}
+
+function loop(now) {
+  if (!isRacing) return;
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+document.addEventListener('keydown', e => {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+    e.preventDefault();
+  }
+  keys[e.key] = true;
+});
+document.addEventListener('keyup', e => {
+  keys[e.key] = false;
+});
+
+initPeer();
+render();
+</script>
+</body>
+</html>
