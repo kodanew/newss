@@ -3,693 +3,775 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>TETRIS BATTLE | 1:1 실시간 대결</title>
+<title>MINI CAR 1:1 RACE · 실시간 속도 대결</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   :root {
     --navy: #0f1c36;
     --navy-light: #1e325c;
-    --bg: #f4f6f9;
+    --bg: #eef2f6;
     --white: #ffffff;
-    --border: #d0d7de;
-    --text: #111827;
+    --border: #cbd5e1;
+    --text: #0f172a;
     --accent: #2563eb;
     --danger: #dc2626;
+    --road: #1e293b;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-  body {
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  html, body {
     font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
     background: var(--bg);
     color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    min-height: 100vh;
   }
   header {
     width: 100%;
     background: var(--navy);
     color: var(--white);
-    padding: 12px 20px;
+    padding: 10px 16px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     border-bottom: 3px solid var(--accent);
   }
-  header h1 { font-size: 18px; letter-spacing: 1px; font-weight: 800; }
-  .status-badge {
-    font-size: 12px;
-    padding: 4px 10px;
+  header h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.5px; }
+  .badge {
+    font-size: 11px;
+    padding: 4px 8px;
     background: var(--navy-light);
-    border: 1px solid rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.25);
   }
 
-  /* 로비 / 초대 패널 */
-  .lobby-bar {
+  .lobby {
     width: 100%;
-    max-width: 760px;
+    max-width: 920px;
     background: var(--white);
     border: 1px solid var(--border);
     border-top: none;
-    padding: 12px 16px;
+    padding: 8px 12px;
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
+    gap: 6px;
     justify-content: space-between;
+    align-items: center;
   }
-  .invite-box { display: flex; gap: 6px; flex: 1; min-width: 240px; }
+  .invite-box { display: flex; gap: 6px; flex: 1; min-width: 220px; }
   .invite-box input {
     flex: 1;
-    padding: 8px 10px;
+    padding: 7px 9px;
     border: 1px solid var(--border);
-    background: #f9fafb;
+    background: #f8fafc;
     font-size: 12px;
-    color: #374151;
   }
   button {
-    padding: 8px 14px;
+    padding: 8px 12px;
     border: 1px solid var(--navy);
     background: var(--navy);
     color: var(--white);
+    font-size: 12px;
     font-weight: 700;
-    font-size: 13px;
     cursor: pointer;
   }
   button:hover { background: var(--navy-light); }
-  button:disabled { background: #9ca3af; border-color: #9ca3af; cursor: not-allowed; }
-  button.btn-accent { background: var(--accent); border-color: var(--accent); }
-  button.btn-outline { background: var(--white); color: var(--navy); }
+  button:disabled { background: #94a3b8; border-color: #94a3b8; cursor: not-allowed; }
+  .btn-accent { background: var(--accent); border-color: var(--accent); }
+  .btn-outline { background: var(--white); color: var(--navy); }
 
-  /* 게임 메인 보드 */
-  .arena {
-    display: flex;
-    gap: 16px;
-    padding: 16px;
-    max-width: 760px;
+  .race-container {
     width: 100%;
-    justify-content: center;
-    align-items: flex-start;
+    max-width: 920px;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 12px;
+    align-items: start;
   }
-  .player-panel {
+  .track-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  canvas#raceCanvas {
+    background: var(--road);
+    border: 2px solid var(--navy);
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* 3열 터치 컨트롤 패드: 좌(좌측) | 상·하(중앙) | 우(우측) */
+  .touch-pad {
+    width: 100%;
+    max-width: 420px;
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1fr;
+    gap: 8px;
+    touch-action: none;
+  }
+  .pad-center-col {
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    gap: 6px;
+  }
+  .pad-btn {
+    background: var(--navy);
+    color: var(--white);
+    border: 2px solid var(--navy);
+    padding: 12px 6px;
+    font-size: 15px;
+    font-weight: 800;
+    text-align: center;
+    touch-action: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .pad-btn.side-steer {
+    min-height: 92px;
+    font-size: 16px;
+  }
+  .pad-btn small {
+    font-size: 10px;
+    font-weight: 600;
+    color: #93c5fd;
+  }
+  .pad-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    transform: translateY(1px);
+  }
+  .pad-btn.brake.active {
+    background: var(--danger);
+    border-color: var(--danger);
+  }
+
+  .side-panel {
     background: var(--white);
     border: 1px solid var(--border);
     padding: 12px;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    gap: 10px;
   }
   .panel-title {
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
     font-size: 13px;
     font-weight: 800;
     color: var(--navy);
-    padding-bottom: 8px;
-    margin-bottom: 8px;
+    padding-bottom: 6px;
     border-bottom: 2px solid var(--navy);
   }
-  .board-wrap { display: flex; gap: 10px; }
-  canvas {
-    background: #0a1120;
-    border: 2px solid var(--navy);
-    display: block;
-  }
-  .side-info {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    width: 76px;
-  }
-  .info-box {
-    border: 1px solid var(--border);
-    background: #f8fafc;
-    padding: 6px;
-    text-align: center;
-  }
-  .info-label { font-size: 10px; font-weight: 700; color: #64748b; margin-bottom: 4px; }
-  .info-val { font-size: 15px; font-weight: 800; color: var(--navy); }
-  #garbage-alert {
-    color: var(--danger);
-    font-weight: 900;
-    font-size: 13px;
-  }
-
-  /* 오버레이 메시지 */
-  .overlay-msg {
-    position: fixed;
-    top: 50%; left: 50%;
-    transform: translate(-50%, -50%);
-    background: rgba(15, 28, 54, 0.95);
-    color: var(--white);
-    padding: 24px 36px;
-    border: 2px solid var(--accent);
-    text-align: center;
-    z-index: 100;
-    display: none;
-  }
-  .overlay-msg h2 { font-size: 26px; margin-bottom: 8px; }
-  .overlay-msg p { font-size: 14px; color: #cbd5e1; margin-bottom: 16px; }
-
-  /* 모바일 컨트롤러 */
-  .mobile-controls {
-    display: none;
-    width: 100%;
-    max-width: 420px;
-    padding: 8px 16px 20px;
+  .stat-row-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 8px;
-    grid-template-columns: repeat(4, 1fr);
   }
-  .mobile-controls button {
-    padding: 14px 0;
-    font-size: 15px;
-    background: var(--navy);
+  .stat-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    padding: 8px;
+    font-size: 11px;
   }
-  .mobile-controls .span-2 { grid-column: span 2; }
+  .stat-box strong { font-size: 14px; color: var(--navy); }
 
-  .guide-footer {
-    font-size: 12px;
-    color: #64748b;
-    margin-bottom: 16px;
+  .progress-wrap {
+    background: #e2e8f0;
+    border: 1px solid #94a3b8;
+    padding: 8px;
+  }
+  .progress-row { margin-bottom: 6px; }
+  .progress-row:last-child { margin-bottom: 0; }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .bar-bg {
+    width: 100%;
+    height: 10px;
+    background: #cbd5e1;
+  }
+  .bar-my { height: 100%; width: 0%; background: var(--accent); transition: width 0.1s; }
+  .bar-opp { height: 100%; width: 0%; background: var(--danger); transition: width 0.1s; }
+
+  .legend-row {
+    display: flex;
+    gap: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #334155;
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+
+  .help-text {
+    font-size: 11px;
+    color: #475569;
+    line-height: 1.45;
+    background: #f1f5f9;
+    padding: 8px;
+    border: 1px solid var(--border);
+  }
+
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 28, 54, 0.85);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 50;
+  }
+  .modal-box {
+    background: var(--white);
+    border: 3px solid var(--navy);
+    padding: 24px 30px;
     text-align: center;
+    max-width: 360px;
+    width: 90%;
   }
+  .modal-box h2 { font-size: 24px; margin-bottom: 8px; }
+  .modal-box p { font-size: 13px; color: #475569; margin-bottom: 16px; }
 
-  @media (max-width: 680px) {
-    .arena { flex-direction: row; gap: 8px; padding: 10px; }
-    #myBoard { width: 170px; height: 340px; }
-    #oppBoard { width: 110px; height: 220px; }
-    .side-info { width: 62px; }
-    .mobile-controls { display: grid; }
-    .guide-footer { display: none; }
+  @media (max-width: 780px) {
+    .race-container {
+      grid-template-columns: 1fr;
+      padding: 8px;
+      gap: 8px;
+    }
+    canvas#raceCanvas {
+      max-height: 50vh;
+      width: auto;
+    }
+    .pad-btn.side-steer {
+      min-height: 104px;
+    }
+    .help-text { display: none; }
   }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>TETRIS 1:1 BATTLE</h1>
-  <div class="status-badge" id="connStatus">초기화 중...</div>
+  <h1>MINI CAR 1:1 RACE · 실시간 대결</h1>
+  <div class="badge" id="connBadge">연결 대기 중</div>
 </header>
 
-<div class="lobby-bar">
+<div class="lobby">
   <div class="invite-box">
     <input type="text" id="inviteUrl" readonly value="초대 링크 생성 중...">
     <button class="btn-outline" id="copyBtn" onclick="copyInvite()" disabled>링크 복사</button>
   </div>
   <div style="display:flex; gap:6px;">
-    <button class="btn-accent" id="startBtn" onclick="requestStart()" disabled>대결 시작</button>
-    <button class="btn-outline" id="soloBtn" onclick="startSolo()">혼자 연습</button>
+    <button class="btn-accent" id="startBtn" onclick="startRace()" disabled>레이스 시작</button>
+    <button class="btn-outline" onclick="startSolo()">혼자 연습</button>
   </div>
 </div>
 
-<div class="arena">
-  <!-- 내 보드 -->
-  <div class="player-panel">
-    <div class="panel-title">
-      <span>MY BOARD (나)</span>
-      <span id="myLines">0 LINES</span>
-    </div>
-    <div class="board-wrap">
-      <canvas id="myBoard" width="220" height="440"></canvas>
-      <div class="side-info">
-        <div class="info-box">
-          <div class="info-label">NEXT</div>
-          <canvas id="nextCanvas" width="60" height="60" style="margin:0 auto; border:1px solid #cbd5e1;"></canvas>
+<div class="race-container">
+  <div class="track-card">
+    <canvas id="raceCanvas" width="420" height="520"></canvas>
+
+    <!-- 좌(◀) | 중앙(▲/▼) | 우(▶) 3열 터치 컨트롤 패드 -->
+    <div class="touch-pad">
+      <div class="pad-btn side-steer" data-key="ArrowLeft">
+        <span>◀ 좌</span>
+        <small>왼쪽 이동</small>
+      </div>
+
+      <div class="pad-center-col">
+        <div class="pad-btn" data-key="ArrowUp">
+          <span>▲ 가속</span>
+          <small>속도 증가</small>
         </div>
-        <div class="info-box">
-          <div class="info-label">SCORE</div>
-          <div class="info-val" id="myScore">0</div>
+        <div class="pad-btn brake" data-key="ArrowDown">
+          <span>▼ 감속</span>
+          <small>브레이크</small>
         </div>
-        <div class="info-box">
-          <div class="info-label">대기 공격</div>
-          <div id="garbage-alert">0 줄</div>
-        </div>
+      </div>
+
+      <div class="pad-btn side-steer" data-key="ArrowRight">
+        <span>우 ▶</span>
+        <small>오른쪽 이동</small>
       </div>
     </div>
   </div>
 
-  <!-- 상대 보드 -->
-  <div class="player-panel">
-    <div class="panel-title">
-      <span>RIVAL (상대)</span>
-      <span id="oppLines">0 LINES</span>
+  <div class="side-panel">
+    <div class="panel-title">실시간 레이스 현황 (목표 1,500m)</div>
+
+    <div class="legend-row">
+      <span><i class="legend-dot" style="background:#3b82f6;"></i>내 미니카</span>
+      <span><i class="legend-dot" style="background:rgba(239,68,68,0.65); border:1px dashed #ef4444;"></i>상대 고스트</span>
     </div>
-    <div class="board-wrap">
-      <canvas id="oppBoard" width="150" height="300"></canvas>
+
+    <div class="progress-wrap">
+      <div class="progress-row">
+        <div class="progress-label">
+          <span>내 미니카</span>
+          <span id="myDistText">0m / 1500m</span>
+        </div>
+        <div class="bar-bg"><div class="bar-my" id="myBar"></div></div>
+      </div>
+      <div class="progress-row">
+        <div class="progress-label">
+          <span>상대 미니카</span>
+          <span id="oppDistText">0m / 1500m</span>
+        </div>
+        <div class="bar-bg"><div class="bar-opp" id="oppBar"></div></div>
+      </div>
     </div>
-    <div class="info-box" style="width:100%; margin-top:8px;">
-      <div class="info-label">RIVAL SCORE</div>
-      <div class="info-val" id="oppScore">0</div>
+
+    <div class="stat-row-grid">
+      <div class="stat-box">
+        <div>내 속도: <strong id="speedVal">0</strong> km/h</div>
+        <div style="margin-top:4px;">차량 충돌: <strong id="hitVal">0</strong>회</div>
+      </div>
+      <div class="stat-box">
+        <div>상대 속도: <strong id="oppSpeedVal">0</strong> km/h</div>
+        <div style="margin-top:4px;">거리 격차: <strong id="gapVal">0m</strong></div>
+      </div>
+    </div>
+
+    <div class="help-text">
+      <strong>PC 및 모바일 조작</strong><br>
+      PC 키보드 방향키(← → ↑ ↓) 또는 하단 터치 패드를 사용하세요.<br>
+      모바일에서는 양 끝 좌/우 버튼과 중앙 위/아래 속도 버튼을 동시에 조작할 수 있습니다.
     </div>
   </div>
 </div>
 
-<div class="mobile-controls">
-  <button onclick="mobileAct('left')">◀ 좌</button>
-  <button onclick="mobileAct('right')">우 ▶</button>
-  <button onclick="mobileAct('rotate')">↻ 회전</button>
-  <button onclick="mobileAct('down')">▼ 내림</button>
-  <button class="span-2 btn-accent" onclick="mobileAct('drop')">⤓ 하드드롭</button>
-  <button class="span-2 btn-outline" onclick="requestStart()">대결 시작 / 재시작</button>
-</div>
-
-<div class="guide-footer">
-  조작키: ← → 이동 | ↑ 회전 | ↓ 소프트드롭 | Space 하드드롭 (2줄 이상 동시 제거 시 상대에게 방해 줄 공격)
-</div>
-
-<div class="overlay-msg" id="overlayMsg">
-  <h2 id="overlayTitle">VICTORY!</h2>
-  <p id="overlayDesc">상대방의 블록이 천장에 닿았습니다.</p>
-  <button class="btn-accent" onclick="requestStart()">다시 대결하기</button>
+<div class="modal-bg" id="resultModal">
+  <div class="modal-box">
+    <h2 id="resTitle">FINISH!</h2>
+    <p id="resDesc">결승선을 통과했습니다.</p>
+    <button class="btn-accent" onclick="startRace()">다시 대결하기</button>
+  </div>
 </div>
 
 <script>
-const COLS = 10, ROWS = 20;
-const COLORS = [
-  null,
-  '#06b6d4', // I
-  '#2563eb', // J
-  '#f97316', // L
-  '#eab308', // O
-  '#22c55e', // S
-  '#a855f7', // T
-  '#ef4444', // Z
-  '#64748b'  // Garbage (방해블록)
-];
+const GOAL_METERS = 1500;
+const VISIBLE_RANGE_M = 110;
+const canvas = document.getElementById('raceCanvas');
+const ctx = canvas.getContext('2d');
 
-const SHAPES = [
-  [],
-  [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
-  [[2,0,0],[2,2,2],[0,0,0]],
-  [[0,0,3],[3,3,3],[0,0,0]],
-  [[4,4],[4,4]],
-  [[0,5,5],[5,5,0],[0,0,0]],
-  [[0,6,0],[6,6,6],[0,0,0]],
-  [[7,7,0],[0,7,7],[0,0,0]]
-];
+const ROAD_LEFT = 40;
+const ROAD_RIGHT = canvas.width - 40;
+const ROAD_WIDTH = ROAD_RIGHT - ROAD_LEFT;
+const LANE_COUNT = 4;
+const LANE_WIDTH = ROAD_WIDTH / LANE_COUNT;
 
-// 캔버스 설정
-const myCanvas = document.getElementById('myBoard');
-const myCtx = myCanvas.getContext('2d');
-const oppCanvas = document.getElementById('oppBoard');
-const oppCtx = oppCanvas.getContext('2d');
-const nextCanvas = document.getElementById('nextCanvas');
-const nextCtx = nextCanvas.getContext('2d');
-
-let board = createMatrix(COLS, ROWS);
-let oppBoard = createMatrix(COLS, ROWS);
-let player = { pos: {x:0, y:0}, matrix: null, next: null, score: 0, lines: 0 };
-let pendingGarbage = 0;
-let isPlaying = false;
+const keys = {};
+let isRacing = false;
 let isSolo = false;
-let dropCounter = 0, dropInterval = 800, lastTime = 0;
+let lastTime = 0;
+let stripeOffset = 0;
 
-// PeerJS P2P 통신 설정
-let peer = null, conn = null, isHost = false;
-const urlParams = new URLSearchParams(window.location.search);
-const targetRoomId = urlParams.get('room');
+const car = {
+  x: ROAD_LEFT + ROAD_WIDTH / 2 - 16,
+  y: canvas.height - 110,
+  vx: 0,
+  speed: 240,
+  w: 32,
+  h: 54,
+  distance: 0,
+  hits: 0,
+  invulnTimer: 0
+};
+
+let oppState = { distance: 0, speed: 0, nx: 0.5, active: false };
+let obstacles = [];
+let spawnTimer = 0;
+
+// 멀티터치 포인터 바인딩
+const activePointers = new Map();
+document.querySelectorAll('.pad-btn').forEach(btn => {
+  const keyName = btn.dataset.key;
+
+  const press = (e) => {
+    e.preventDefault();
+    btn.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { keyName, btn });
+    keys[keyName] = true;
+    btn.classList.add('active');
+  };
+
+  const release = (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    const info = activePointers.get(e.pointerId);
+    activePointers.delete(e.pointerId);
+
+    let stillPressed = false;
+    activePointers.forEach(v => { if (v.keyName === info.keyName) stillPressed = true; });
+    if (!stillPressed) {
+      keys[info.keyName] = false;
+      info.btn.classList.remove('active');
+    }
+  };
+
+  btn.addEventListener('pointerdown', press);
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+});
+
+// PeerJS P2P
+let peer = null, conn = null;
+const roomParam = new URLSearchParams(window.location.search).get('room');
 
 function initPeer() {
-  const shortId = 'kbattle-' + Math.random().toString(36).substring(2, 8);
-  peer = targetRoomId ? new Peer() : new Peer(shortId);
+  const roomId = 'minicar-' + Math.random().toString(36).substring(2, 8);
+  peer = roomParam ? new Peer() : new Peer(roomId);
 
   peer.on('open', (id) => {
-    if (!targetRoomId) {
-      isHost = true;
-      const shareLink = `${window.location.origin}${window.location.pathname}?room=${id}`;
-      document.getElementById('inviteUrl').value = shareLink;
+    if (!roomParam) {
+      const link = `${window.location.origin}${window.location.pathname}?room=${id}`;
+      document.getElementById('inviteUrl').value = link;
       document.getElementById('copyBtn').disabled = false;
-      setStatus('상대방 접속 대기 중 (링크 공유)');
+      setBadge('상대 초대 링크 대기 중');
     } else {
-      isHost = false;
-      document.getElementById('inviteUrl').value = '초대받은 방에 연결 중...';
-      setStatus('방장에게 연결 중...');
-      conn = peer.connect(targetRoomId);
-      setupConnection();
+      document.getElementById('inviteUrl').value = '상대방 방에 접속 중...';
+      setBadge('상대 연결 중');
+      conn = peer.connect(roomParam);
+      bindConn();
     }
   });
 
-  peer.on('connection', (incomingConn) => {
-    if (conn && conn.open) { incomingConn.close(); return; }
-    conn = incomingConn;
-    setupConnection();
+  peer.on('connection', (c) => {
+    if (conn && conn.open) { c.close(); return; }
+    conn = c;
+    bindConn();
   });
 
-  peer.on('error', (err) => {
-    setStatus('연결 오류: 새로고침 후 재시도하세요');
-    console.error(err);
-  });
+  peer.on('error', () => setBadge('연결 오류 - 새로고침 권장'));
 }
 
-function setupConnection() {
+function bindConn() {
   conn.on('open', () => {
-    setStatus('상대방 연결 완료! [대결 시작]을 누르세요');
+    setBadge('1:1 미니카 대결 연결 완료');
     document.getElementById('startBtn').disabled = false;
-    document.getElementById('inviteUrl').value = '1:1 매칭 완료';
+    document.getElementById('inviteUrl').value = '상대방과 연결됨';
   });
 
-  conn.on('data', (data) => {
-    if (data.type === 'START') {
-      startGame(false);
-    } else if (data.type === 'SYNC') {
-      oppBoard = data.board;
-      document.getElementById('oppScore').innerText = data.score;
-      document.getElementById('oppLines').innerText = data.lines + ' LINES';
-      drawBoard(oppCtx, oppBoard, oppCanvas.width / COLS);
-    } else if (data.type === 'ATTACK') {
-      pendingGarbage += data.lines;
-      updateGarbageUI();
-    } else if (data.type === 'GAMEOVER') {
-      endGame(true);
+  conn.on('data', (msg) => {
+    if (msg.type === 'START') {
+      beginRace(false);
+    } else if (msg.type === 'POS') {
+      oppState.distance = msg.distance;
+      oppState.speed = msg.speed;
+      oppState.nx = typeof msg.nx === 'number' ? msg.nx : 0.5;
+      oppState.active = true;
+      updateUI();
+    } else if (msg.type === 'FINISH') {
+      endRace(false, '상대방이 먼저 1,500m 결승선을 통과했습니다.');
     }
   });
 
   conn.on('close', () => {
-    setStatus('상대방과 연결이 끊어졌습니다');
+    setBadge('상대 연결 종료');
     document.getElementById('startBtn').disabled = true;
-    isPlaying = false;
+    oppState.active = false;
+    isRacing = false;
   });
 }
 
-function setStatus(msg) { document.getElementById('connStatus').innerText = msg; }
+function setBadge(txt) { document.getElementById('connBadge').innerText = txt; }
 
 function copyInvite() {
-  const input = document.getElementById('inviteUrl');
-  input.select();
-  navigator.clipboard.writeText(input.value);
+  const el = document.getElementById('inviteUrl');
+  el.select();
+  navigator.clipboard.writeText(el.value);
   const btn = document.getElementById('copyBtn');
-  btn.innerText = '복사 완료!';
+  btn.innerText = '복사됨';
   setTimeout(() => btn.innerText = '링크 복사', 1500);
 }
 
-function requestStart() {
+function startRace() {
   if (conn && conn.open) {
     conn.send({ type: 'START' });
-    startGame(false);
+    beginRace(false);
   } else {
     startSolo();
   }
 }
 
 function startSolo() {
-  startGame(true);
+  beginRace(true);
 }
 
-function startGame(soloMode) {
-  isSolo = soloMode;
-  isPlaying = true;
-  document.getElementById('overlayMsg').style.display = 'none';
-  board = createMatrix(COLS, ROWS);
-  oppBoard = createMatrix(COLS, ROWS);
-  player.score = 0;
-  player.lines = 0;
-  player.next = randomPiece();
-  pendingGarbage = 0;
-  dropInterval = 800;
-  updateScoreUI();
-  updateGarbageUI();
-  resetPlayer();
+function beginRace(solo) {
+  isSolo = solo;
+  isRacing = true;
+  car.x = ROAD_LEFT + ROAD_WIDTH / 2 - car.w / 2;
+  car.y = canvas.height - 110;
+  car.vx = 0;
+  car.speed = 260;
+  car.distance = 0;
+  car.hits = 0;
+  car.invulnTimer = 0;
+  oppState = { distance: 0, speed: 0, nx: 0.5, active: !solo };
+  obstacles = [];
+  spawnTimer = 0;
+  document.getElementById('resultModal').style.display = 'none';
   lastTime = performance.now();
-  requestAnimationFrame(update);
-  if (!isSolo) syncState();
+  requestAnimationFrame(loop);
 }
 
-function endGame(didIWin) {
-  isPlaying = false;
-  const overlay = document.getElementById('overlayMsg');
-  const title = document.getElementById('overlayTitle');
-  const desc = document.getElementById('overlayDesc');
-  overlay.style.display = 'block';
+function spawnObstacle() {
+  const lane = Math.floor(Math.random() * LANE_COUNT);
+  const w = 32;
+  const h = Math.random() < 0.25 ? 74 : 52;
+  const x = ROAD_LEFT + lane * LANE_WIDTH + (LANE_WIDTH - w) / 2;
+  const relSpeed = 80 + Math.random() * 110;
+  const colors = ['#f59e0b', '#10b981', '#a855f7', '#ec4899', '#64748b'];
+  const color = colors[Math.floor(Math.random() * colors.length)];
 
-  if (isSolo) {
-    title.innerText = 'GAME OVER';
-    title.style.color = '#f87171';
-    desc.innerText = `최종 점수: ${player.score}점 (${player.lines}줄 제거)`;
-  } else if (didIWin) {
-    title.innerText = 'VICTORY! 승리';
-    title.style.color = '#60a5fa';
-    desc.innerText = '상대방의 블록이 천장에 닿았습니다!';
+  obstacles.push({
+    x, y: -h - 10, w, h,
+    relSpeed,
+    color,
+    driftVx: (Math.random() < 0.25) ? (Math.random() < 0.5 ? -35 : 35) : 0
+  });
+}
+
+function update(dt) {
+  const accelRate = 260;
+  const minSpeed = 120;
+  const maxSpeed = 540;
+
+  if (keys['ArrowUp']) car.speed += accelRate * dt;
+  else if (keys['ArrowDown']) car.speed -= accelRate * 1.2 * dt;
+  else car.speed += (260 - car.speed) * 2.5 * dt;
+
+  car.speed = Math.max(minSpeed, Math.min(maxSpeed, car.speed));
+
+  const targetVx = (keys['ArrowLeft'] ? -280 : 0) + (keys['ArrowRight'] ? 280 : 0);
+  if (targetVx !== 0) {
+    car.vx += (targetVx - car.vx) * 12 * dt;
   } else {
-    title.innerText = 'DEFEAT... 패배';
-    title.style.color = '#f87171';
-    desc.innerText = '블록이 천장에 닿았습니다.';
-  }
-}
-
-// 테트리스 코어 로직
-function createMatrix(w, h) {
-  return Array.from({ length: h }, () => Array(w).fill(0));
-}
-
-function randomPiece() {
-  const id = Math.floor(Math.random() * 7) + 1;
-  return SHAPES[id].map(row => [...row]);
-}
-
-function resetPlayer() {
-  // 대기 중인 방해 줄이 있으면 새 블록 생성 전 하단에 추가
-  if (pendingGarbage > 0) {
-    applyGarbage(pendingGarbage);
-    pendingGarbage = 0;
-    updateGarbageUI();
+    car.vx *= Math.pow(0.0015, dt);
+    if (Math.abs(car.vx) < 2) car.vx = 0;
   }
 
-  player.matrix = player.next;
-  player.next = randomPiece();
-  player.pos.y = 0;
-  player.pos.x = Math.floor(COLS / 2) - Math.floor(player.matrix[0].length / 2);
-  drawNext();
+  car.x += car.vx * dt;
+  if (car.x < ROAD_LEFT + 4) { car.x = ROAD_LEFT + 4; car.vx = 0; }
+  if (car.x + car.w > ROAD_RIGHT - 4) { car.x = ROAD_RIGHT - 4 - car.w; car.vx = 0; }
 
-  if (collide(board, player)) {
-    if (!isSolo && conn && conn.open) conn.send({ type: 'GAMEOVER' });
-    endGame(false);
+  car.distance += car.speed * 0.08 * dt;
+  stripeOffset = (stripeOffset + car.speed * dt) % 60;
+
+  if (car.invulnTimer > 0) car.invulnTimer -= dt;
+
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) {
+    spawnObstacle();
+    spawnTimer = Math.max(0.28, 0.72 - (car.speed - 200) * 0.0008);
   }
-}
 
-function applyGarbage(count) {
-  const hole = Math.floor(Math.random() * COLS);
-  for (let i = 0; i < count; i++) {
-    board.shift();
-    const row = Array(COLS).fill(8);
-    row[hole] = 0;
-    board.push(row);
-  }
-}
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    const ob = obstacles[i];
+    ob.y += (car.speed * 0.65 + ob.relSpeed * 0.35) * dt;
+    ob.x += ob.driftVx * dt;
+    if (ob.x < ROAD_LEFT + 4 || ob.x + ob.w > ROAD_RIGHT - 4) ob.driftVx *= -1;
 
-function collide(arena, p) {
-  const [m, o] = [p.matrix, p.pos];
-  for (let y = 0; y < m.length; ++y) {
-    for (let x = 0; x < m[y].length; ++x) {
-      if (m[y][x] !== 0 && (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) {
-        return true;
-      }
+    const hit =
+      car.x < ob.x + ob.w - 3 &&
+      car.x + car.w > ob.x + 3 &&
+      car.y < ob.y + ob.h - 3 &&
+      car.y + car.h > ob.y + 3;
+
+    if (hit && car.invulnTimer <= 0) {
+      car.hits += 1;
+      car.speed = Math.max(minSpeed, car.speed * 0.55);
+      car.vx = (car.x + car.w / 2 < ob.x + ob.w / 2) ? -140 : 140;
+      car.invulnTimer = 0.8;
+      obstacles.splice(i, 1);
+      continue;
+    }
+
+    if (ob.y > canvas.height + 80) {
+      obstacles.splice(i, 1);
     }
   }
-  return false;
-}
 
-function merge(arena, p) {
-  p.matrix.forEach((row, y) => {
-    row.forEach((val, x) => {
-      if (val !== 0) arena[y + p.pos.y][x + p.pos.x] = val;
-    });
-  });
-}
-
-function rotate(matrix) {
-  for (let y = 0; y < matrix.length; ++y) {
-    for (let x = 0; x < y; ++x) {
-      [matrix[x][y], matrix[y][x]] = [matrix[y][x], matrix[x][y]];
-    }
-  }
-  matrix.forEach(row => row.reverse());
-}
-
-function playerRotate() {
-  const pos = player.pos.x;
-  let offset = 1;
-  rotate(player.matrix);
-  while (collide(board, player)) {
-    player.pos.x += offset;
-    offset = -(offset + (offset > 0 ? 1 : -1));
-    if (offset > player.matrix[0].length) {
-      rotate(player.matrix); rotate(player.matrix); rotate(player.matrix);
-      player.pos.x = pos;
-      return;
-    }
-  }
-}
-
-function playerDrop() {
-  player.pos.y++;
-  if (collide(board, player)) {
-    player.pos.y--;
-    merge(board, player);
-    sweepLines();
-    resetPlayer();
-    if (!isSolo) syncState();
-  }
-  dropCounter = 0;
-}
-
-function hardDrop() {
-  while (!collide(board, player)) {
-    player.pos.y++;
-  }
-  player.pos.y--;
-  merge(board, player);
-  sweepLines();
-  resetPlayer();
-  if (!isSolo) syncState();
-  dropCounter = 0;
-}
-
-function sweepLines() {
-  let cleared = 0;
-  outer: for (let y = board.length - 1; y >= 0; --y) {
-    for (let x = 0; x < board[y].length; ++x) {
-      if (board[y][x] === 0) continue outer;
-    }
-    const row = board.splice(y, 1)[0].fill(0);
-    board.unshift(row);
-    ++y;
-    cleared++;
-  }
-
-  if (cleared > 0) {
-    const pts = [0, 100, 300, 500, 800];
-    player.score += pts[cleared] || 800;
-    player.lines += cleared;
-    dropInterval = Math.max(150, 800 - player.lines * 15);
-    updateScoreUI();
-
-    // 2줄 이상 제거 시 공격 전송 (2줄->1줄, 3줄->2줄, 4줄->4줄)
-    if (!isSolo && cleared >= 2 && conn && conn.open) {
-      const attackLines = cleared === 4 ? 4 : cleared - 1;
-      conn.send({ type: 'ATTACK', lines: attackLines });
-    }
-  }
-}
-
-function syncState() {
-  if (!conn || !conn.open) return;
-  // 현재 떨어지는 블록까지 합성된 스냅샷 전송
-  const snapshot = board.map(r => [...r]);
-  if (player.matrix) {
-    player.matrix.forEach((row, y) => {
-      row.forEach((val, x) => {
-        if (val !== 0 && snapshot[y + player.pos.y]) {
-          snapshot[y + player.pos.y][x + player.pos.x] = val;
-        }
-      });
+  if (!isSolo && conn && conn.open) {
+    const nx = (car.x - ROAD_LEFT) / Math.max(1, (ROAD_WIDTH - car.w));
+    conn.send({
+      type: 'POS',
+      distance: Math.floor(car.distance),
+      speed: Math.round(car.speed * 0.45),
+      nx: Math.max(0, Math.min(1, nx))
     });
   }
-  conn.send({
-    type: 'SYNC',
-    board: snapshot,
-    score: player.score,
-    lines: player.lines
-  });
-}
 
-function updateScoreUI() {
-  document.getElementById('myScore').innerText = player.score;
-  document.getElementById('myLines').innerText = player.lines + ' LINES';
-}
-
-function updateGarbageUI() {
-  document.getElementById('garbage-alert').innerText = pendingGarbage + ' 줄';
-}
-
-// 렌더링
-function drawBoard(ctx, matrix, scale) {
-  ctx.fillStyle = '#0a1120';
-  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-
-  // 격자선
-  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
-  ctx.lineWidth = 1;
-  for (let x = 0; x <= COLS; x++) {
-    ctx.beginPath(); ctx.moveTo(x * scale, 0); ctx.lineTo(x * scale, ROWS * scale); ctx.stroke();
-  }
-  for (let y = 0; y <= ROWS; y++) {
-    ctx.beginPath(); ctx.moveTo(0, y * scale); ctx.lineTo(COLS * scale, y * scale); ctx.stroke();
+  if (car.distance >= GOAL_METERS) {
+    car.distance = GOAL_METERS;
+    if (!isSolo && conn && conn.open) conn.send({ type: 'FINISH' });
+    endRace(true, isSolo ? `${car.hits}회 충돌로 1,500m 완주!` : '상대보다 먼저 1,500m 결승선을 통과했습니다!');
   }
 
-  matrix.forEach((row, y) => {
-    row.forEach((val, x) => {
-      if (val !== 0) {
-        ctx.fillStyle = COLORS[val];
-        ctx.fillRect(x * scale + 1, y * scale + 1, scale - 2, scale - 2);
-      }
-    });
-  });
+  updateUI();
 }
 
-function drawNext() {
-  nextCtx.fillStyle = '#0a1120';
-  nextCtx.fillRect(0, 0, 60, 60);
-  const scale = 14;
-  const ox = Math.floor((60 - player.next[0].length * scale) / 2);
-  const oy = Math.floor((60 - player.next.length * scale) / 2);
-  player.next.forEach((row, y) => {
-    row.forEach((val, x) => {
-      if (val !== 0) {
-        nextCtx.fillStyle = COLORS[val];
-        nextCtx.fillRect(ox + x * scale, oy + y * scale, scale - 1, scale - 1);
-      }
-    });
-  });
-}
+function drawMiniCar(x, y, w, h, bodyColor, isMine) {
+  ctx.fillStyle = bodyColor;
+  ctx.fillRect(x, y, w, h);
 
-function update(time = 0) {
-  if (!isPlaying) return;
-  const delta = time - lastTime;
-  lastTime = time;
-  dropCounter += delta;
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(x + 5, y + 10, w - 10, h - 22);
 
-  if (dropCounter > dropInterval) {
-    playerDrop();
+  ctx.fillStyle = '#fef08a';
+  ctx.fillRect(x + 3, y, 6, 4);
+  ctx.fillRect(x + w - 9, y, 6, 4);
+
+  if (isMine) {
+    ctx.strokeStyle = '#60a5fa';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x - 1, y - 1, w + 2, h + 2);
   }
-
-  const scale = myCanvas.width / COLS;
-  drawBoard(myCtx, board, scale);
-  // 현재 블록 그리기
-  player.matrix.forEach((row, y) => {
-    row.forEach((val, x) => {
-      if (val !== 0) {
-        myCtx.fillStyle = COLORS[val];
-        myCtx.fillRect((x + player.pos.x) * scale + 1, (y + player.pos.y) * scale + 1, scale - 2, scale - 2);
-      }
-    });
-  });
-
-  requestAnimationFrame(update);
 }
 
-// 키보드 및 모바일 입력
+function drawRivalGhost() {
+  if (isSolo || !oppState.active) return;
+
+  const diffM = oppState.distance - car.distance;
+  const oppX = ROAD_LEFT + oppState.nx * (ROAD_WIDTH - car.w);
+  const pxPerMeter = (canvas.height * 0.75) / VISIBLE_RANGE_M;
+  const rawY = car.y - diffM * pxPerMeter;
+
+  if (rawY >= -car.h && rawY <= canvas.height + 10) {
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(oppX, rawY, car.w, car.h);
+
+    ctx.strokeStyle = '#fca5a5';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    ctx.strokeRect(oppX, rawY, car.w, car.h);
+    ctx.setLineDash([]);
+
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('RIVAL', oppX + car.w / 2, rawY - 4);
+    ctx.restore();
+  } else {
+    const isAhead = diffM > 0;
+    const badgeY = isAhead ? 12 : canvas.height - 32;
+    const label = `RIVAL ${diffM >= 0 ? '+' : ''}${Math.round(diffM)}m`;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(220, 38, 38, 0.9)';
+    ctx.fillRect(oppX - 18, badgeY, car.w + 36, 20);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, oppX + car.w / 2, badgeY + 13);
+    ctx.restore();
+  }
+}
+
+function render() {
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(ROAD_LEFT, 0, ROAD_WIDTH, canvas.height);
+
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([24, 36]);
+  ctx.lineDashOffset = -stripeOffset;
+  for (let i = 1; i < LANE_COUNT; i++) {
+    const lx = ROAD_LEFT + i * LANE_WIDTH;
+    ctx.beginPath();
+    ctx.moveTo(lx, 0);
+    ctx.lineTo(lx, canvas.height);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  drawRivalGhost();
+
+  obstacles.forEach(ob => {
+    drawMiniCar(ob.x, ob.y, ob.w, ob.h, ob.color, false);
+  });
+
+  if (car.invulnTimer <= 0 || Math.floor(car.invulnTimer * 16) % 2 === 0) {
+    drawMiniCar(car.x, car.y, car.w, car.h, '#3b82f6', true);
+  }
+}
+
+function updateUI() {
+  const myM = Math.floor(car.distance);
+  const oppM = Math.floor(oppState.distance);
+  document.getElementById('myDistText').innerText = `${myM}m / ${GOAL_METERS}m`;
+  document.getElementById('oppDistText').innerText = `${oppM}m / ${GOAL_METERS}m`;
+  document.getElementById('myBar').style.width = `${Math.min(100, (myM / GOAL_METERS) * 100)}%`;
+  document.getElementById('oppBar').style.width = `${Math.min(100, (oppM / GOAL_METERS) * 100)}%`;
+
+  document.getElementById('speedVal').innerText = Math.round(car.speed * 0.45);
+  document.getElementById('hitVal').innerText = car.hits;
+  document.getElementById('oppSpeedVal').innerText = oppState.speed;
+
+  const diff = myM - oppM;
+  document.getElementById('gapVal').innerText = diff >= 0 ? `+${diff}m 선두` : `${diff}m 뒤처짐`;
+}
+
+function endRace(won, desc) {
+  if (!isRacing) return;
+  isRacing = false;
+  document.getElementById('resultModal').style.display = 'flex';
+  document.getElementById('resTitle').innerText = isSolo ? '완주 성공' : (won ? 'VICTORY · 승리' : 'DEFEAT · 패배');
+  document.getElementById('resDesc').innerText = desc;
+}
+
+function loop(now) {
+  if (!isRacing) return;
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
 document.addEventListener('keydown', e => {
-  if (!isPlaying) return;
-  if (e.key === 'ArrowLeft') { player.pos.x--; if (collide(board, player)) player.pos.x++; }
-  else if (e.key === 'ArrowRight') { player.pos.x++; if (collide(board, player)) player.pos.x--; }
-  else if (e.key === 'ArrowDown') { playerDrop(); }
-  else if (e.key === 'ArrowUp') { playerRotate(); }
-  else if (e.code === 'Space') { e.preventDefault(); hardDrop(); }
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+    e.preventDefault();
+  }
+  keys[e.key] = true;
+});
+document.addEventListener('keyup', e => {
+  keys[e.key] = false;
 });
 
-function mobileAct(cmd) {
-  if (!isPlaying) return;
-  if (cmd === 'left') { player.pos.x--; if (collide(board, player)) player.pos.x++; }
-  else if (cmd === 'right') { player.pos.x++; if (collide(board, player)) player.pos.x--; }
-  else if (cmd === 'down') { playerDrop(); }
-  else if (cmd === 'rotate') { playerRotate(); }
-  else if (cmd === 'drop') { hardDrop(); }
-}
-
 initPeer();
-drawBoard(myCtx, board, myCanvas.width / COLS);
-drawBoard(oppCtx, oppBoard, oppCanvas.width / COLS);
+render();
 </script>
 </body>
 </html>
