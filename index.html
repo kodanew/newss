@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>RE-VOLT 3D 4P · 최대 4인 RC카 아이템 레이싱</title>
+<title>RE-VOLT 3D 4P · 조이패드 & 미니맵 레이싱</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
@@ -38,20 +38,21 @@
     flex-direction: column;
     align-items: center;
   }
+
   header {
     width: 100%;
     background: var(--navy);
     color: var(--white);
-    padding: 10px 16px;
+    padding: 8px 14px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     border-bottom: 3px solid var(--gold);
   }
-  header h1 { font-size: 16px; font-weight: 900; letter-spacing: 0.6px; }
+  header h1 { font-size: 15px; font-weight: 900; letter-spacing: 0.5px; }
   .badge {
     font-size: 11px;
-    padding: 4px 9px;
+    padding: 3px 8px;
     background: var(--navy-light);
     border: 1px solid rgba(255,255,255,0.25);
     font-weight: 700;
@@ -59,29 +60,36 @@
 
   .lobby {
     width: 100%;
-    max-width: 1060px;
+    max-width: 1120px;
     background: var(--white);
     border: 1px solid var(--border);
     border-top: none;
-    padding: 8px 12px;
+    padding: 7px 10px;
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
     justify-content: space-between;
     align-items: center;
   }
-  .invite-box { display: flex; gap: 6px; flex: 1; min-width: 220px; }
-  .invite-box input, select {
-    padding: 7px 9px;
+  .control-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    flex: 1;
+    min-width: 240px;
+  }
+  select, input[type="text"] {
+    padding: 6px 8px;
     border: 1px solid var(--border);
     background: #f8fafc;
     font-size: 12px;
     font-weight: 700;
     color: var(--navy);
   }
-  .invite-box input { flex: 1; font-weight: 400; }
+  input[type="text"] { flex: 1; min-width: 130px; font-weight: 400; }
+
   button {
-    padding: 8px 12px;
+    padding: 7px 11px;
     border: 1px solid var(--navy);
     background: var(--navy);
     color: var(--white);
@@ -96,11 +104,11 @@
 
   .race-container {
     width: 100%;
-    max-width: 1060px;
-    padding: 10px 12px;
+    max-width: 1120px;
+    padding: 8px 10px;
     display: grid;
-    grid-template-columns: 1fr 300px;
-    gap: 12px;
+    grid-template-columns: 1fr 290px;
+    gap: 10px;
     align-items: start;
   }
   .track-card {
@@ -111,38 +119,38 @@
     flex-direction: column;
     align-items: center;
   }
+
   #gameViewport {
     width: 100%;
-    height: 440px;
+    height: 460px;
     background: #0f172a;
     border: 2px solid var(--navy);
     position: relative;
     overflow: hidden;
   }
 
-  /* 화면 상단 리볼트 HUD 오버레이 */
-  .hud-top {
+  /* 좌측 상단 순위/랩 정보 */
+  .hud-top-left {
     position: absolute;
     top: 10px;
     left: 10px;
-    right: 10px;
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
     pointer-events: none;
-    z-index: 10;
+    z-index: 12;
   }
   .hud-pill {
     background: rgba(15, 28, 54, 0.88);
     color: #ffffff;
     border: 1px solid rgba(255,255,255,0.28);
-    padding: 6px 10px;
+    padding: 5px 10px;
     font-size: 12px;
     font-weight: 800;
   }
   .item-slot {
     width: 78px;
-    height: 68px;
+    height: 58px;
     background: rgba(15, 28, 54, 0.92);
     border: 2px solid var(--gold);
     color: #ffffff;
@@ -151,68 +159,171 @@
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 4px;
+    padding: 3px;
   }
-  .item-slot span { font-size: 22px; line-height: 1.1; }
+  .item-slot span { font-size: 19px; line-height: 1.1; }
   .item-slot small { font-size: 10px; font-weight: 800; color: #fde68a; margin-top: 2px; }
+
+  /* 우측 상단 실시간 미니맵 */
+  .minimap-box {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 126px;
+    height: 126px;
+    background: rgba(15, 28, 54, 0.84);
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    z-index: 12;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .minimap-title {
+    width: 100%;
+    font-size: 9px;
+    font-weight: 800;
+    color: #93c5fd;
+    text-align: center;
+    padding: 2px 0;
+    background: rgba(15, 23, 42, 0.7);
+    border-bottom: 1px solid rgba(255,255,255,0.18);
+  }
+  canvas#minimapCanvas {
+    width: 108px;
+    height: 106px;
+    display: block;
+  }
 
   .toast-msg {
     position: absolute;
-    bottom: 14px;
+    top: 12px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(15, 28, 54, 0.9);
+    background: rgba(15, 28, 54, 0.92);
     color: #fef08a;
     border: 1px solid var(--gold);
-    padding: 5px 12px;
+    padding: 4px 12px;
     font-size: 12px;
     font-weight: 800;
-    z-index: 10;
+    z-index: 15;
     display: none;
     white-space: nowrap;
   }
 
-  /* 3열 터치 컨트롤 패드 */
-  .touch-pad {
+  /* 뷰포트 내 오버레이 조이패드 (가로모드 및 모바일에서 화면 위 배치, 데스크톱에서는 하단 도킹) */
+  .joypad-dock {
     width: 100%;
-    max-width: 500px;
-    margin-top: 10px;
-    display: grid;
-    grid-template-columns: 1fr 1.2fr 1fr;
-    gap: 8px;
-    touch-action: none;
-  }
-  .pad-center-col {
-    display: grid;
-    grid-template-rows: 1fr 1fr 1fr;
-    gap: 5px;
-  }
-  .pad-btn {
-    background: var(--navy);
-    color: var(--white);
+    margin-top: 8px;
+    background: #1e293b;
     border: 2px solid var(--navy);
-    padding: 8px 6px;
-    font-size: 13px;
-    font-weight: 800;
-    text-align: center;
+    padding: 10px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     touch-action: none;
+  }
+
+  /* 왼쪽: 원형 조그 스틱 */
+  .jog-area {
+    width: 126px;
+    height: 126px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #334155 0%, #0f172a 100%);
+    border: 3px solid #64748b;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    box-shadow: inset 0 0 14px rgba(0,0,0,0.7);
+  }
+  .jog-cross {
+    position: absolute;
+    inset: 14px;
+    border: 1px dashed rgba(148, 163, 184, 0.35);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .jog-knob {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #60a5fa, #1d4ed8);
+    border: 2px solid #ffffff;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+    position: absolute;
+    pointer-events: none;
+    transition: transform 0.04s linear;
+  }
+  .jog-hint {
+    position: absolute;
+    bottom: -16px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #cbd5e1;
+    white-space: nowrap;
+  }
+
+  /* 중앙 조이패드 라벨 */
+  .pad-brand {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+  }
+  .pad-brand span {
+    display: block;
+    font-size: 10px;
+    color: #64748b;
+    margin-top: 3px;
+  }
+
+  /* 오른쪽: 진짜 게임패드 다이아몬드 4개 원형 버튼 */
+  .diamond-pad {
+    width: 146px;
+    height: 146px;
+    position: relative;
+    touch-action: none;
+  }
+  .circle-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.85);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 900;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    line-height: 1.1;
+    position: absolute;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.55);
+    touch-action: none;
+    padding: 0;
   }
-  .pad-btn.side-steer { min-height: 104px; font-size: 15px; }
-  .pad-btn.item-fire { background: #b45309; border-color: #b45309; }
-  .pad-btn.active { background: var(--accent); border-color: var(--accent); }
-  .pad-btn.brake.active { background: var(--danger); border-color: var(--danger); }
+  .circle-btn small { font-size: 9px; font-weight: 700; opacity: 0.9; }
+  .circle-btn:active, .circle-btn.active {
+    transform: scale(0.92);
+    filter: brightness(1.2);
+  }
+
+  /* 상(시점 Y), 하(가속 A), 좌(후진 B), 우(아이템 X) */
+  .btn-y { top: 0; left: 47px; background: #475569; }
+  .btn-a { bottom: 0; left: 47px; background: #16a34a; }
+  .btn-b { top: 47px; left: 0; background: #dc2626; }
+  .btn-x { top: 47px; right: 0; background: #d97706; }
 
   .side-panel {
     background: var(--white);
     border: 1px solid var(--border);
-    padding: 12px;
+    padding: 11px;
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: 8px;
   }
   .panel-title {
     font-size: 13px;
@@ -228,24 +339,26 @@
   .progress-wrap {
     background: #f1f5f9;
     border: 1px solid #94a3b8;
-    padding: 7px;
+    padding: 6px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
   }
   .progress-row {
     background: #ffffff;
     border: 1px solid #cbd5e1;
-    padding: 6px 8px;
+    padding: 5px 7px;
+    cursor: pointer;
   }
   .progress-row.is-me { border: 1.5px solid var(--navy); }
+  .progress-row.is-watched { background: #eff6ff; border-color: var(--accent); }
   .progress-label {
     display: flex;
     justify-content: space-between;
     align-items: center;
     font-size: 11px;
     font-weight: 700;
-    margin-bottom: 4px;
+    margin-bottom: 3px;
   }
   .rank-tag {
     display: inline-block;
@@ -257,29 +370,28 @@
     margin-right: 4px;
   }
   .rank-tag.rank-1 { background: #d97706; }
-  .bar-bg { width: 100%; height: 8px; background: #e2e8f0; }
+  .bar-bg { width: 100%; height: 7px; background: #e2e8f0; }
   .bar-fill { height: 100%; width: 0%; transition: width 0.08s linear; }
 
   .stat-row-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    gap: 6px;
   }
   .stat-box {
     background: #f8fafc;
     border: 1px solid var(--border);
-    padding: 7px 8px;
+    padding: 6px 8px;
     font-size: 11px;
   }
   .stat-box strong { font-size: 13px; color: var(--navy); }
 
-  .help-text {
-    font-size: 11px;
-    color: #475569;
-    line-height: 1.45;
-    background: #f1f5f9;
-    padding: 8px;
+  .car-spec-card {
+    background: #f8fafc;
     border: 1px solid var(--border);
+    padding: 7px 8px;
+    font-size: 11px;
+    line-height: 1.45;
   }
 
   .modal-bg {
@@ -289,103 +401,185 @@
     display: none;
     justify-content: center;
     align-items: center;
-    z-index: 50;
+    z-index: 60;
   }
   .modal-box {
     background: var(--white);
     border: 3px solid var(--navy);
-    padding: 22px 26px;
+    padding: 20px 24px;
     text-align: center;
     max-width: 390px;
     width: 92%;
   }
-  .modal-box h2 { font-size: 22px; margin-bottom: 6px; color: var(--navy); }
+  .modal-box h2 { font-size: 20px; margin-bottom: 6px; color: var(--navy); }
   .modal-box p { font-size: 12px; color: #475569; margin-bottom: 12px; }
   .rank-list {
     text-align: left;
     border: 1px solid var(--border);
     background: #f8fafc;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
   }
   .rank-item {
     display: flex;
     justify-content: space-between;
-    padding: 7px 10px;
+    padding: 6px 10px;
     font-size: 12px;
     font-weight: 700;
     border-bottom: 1px solid var(--border);
   }
   .rank-item:last-child { border-bottom: none; }
 
-  @media (max-width: 820px) {
-    .race-container { grid-template-columns: 1fr; padding: 8px; gap: 8px; }
-    #gameViewport { height: 340px; }
-    .help-text { display: none; }
+  /* 세로 모바일(Portrait) 대응 */
+  @media (max-width: 820px) and (orientation: portrait) {
+    .race-container { grid-template-columns: 1fr; padding: 6px; gap: 8px; }
+    #gameViewport { height: 320px; }
+    .joypad-dock { padding: 10px 12px; }
+    .pad-brand { display: none; }
+  }
+
+  /* 스마트폰 가로모드(Landscape) 콘솔 전체화면 레이아웃 */
+  @media (max-height: 520px) and (orientation: landscape) {
+    header { padding: 4px 10px; }
+    header h1 { font-size: 13px; }
+    .lobby { padding: 4px 8px; gap: 4px; }
+    .lobby select, .lobby input, .lobby button { padding: 4px 7px; font-size: 11px; }
+    .race-container {
+      grid-template-columns: 1fr;
+      padding: 0;
+      max-width: 100%;
+    }
+    .track-card {
+      border: none;
+      padding: 0;
+      width: 100%;
+      position: relative;
+    }
+    #gameViewport {
+      height: calc(100vh - 74px);
+      border: none;
+    }
+    .minimap-box {
+      width: 104px;
+      height: 104px;
+      top: 6px;
+      right: 6px;
+    }
+    canvas#minimapCanvas { width: 88px; height: 86px; }
+    .hud-top-left { top: 6px; left: 6px; flex-direction: row; align-items: center; }
+    /* 가로모드에서는 화면 좌/우 하단 위에 조이패드 반투명 오버레이 */
+    .joypad-dock {
+      position: absolute;
+      bottom: 8px;
+      left: 0;
+      right: 0;
+      margin: 0;
+      background: transparent;
+      border: none;
+      padding: 0 16px;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .jog-area, .diamond-pad {
+      pointer-events: auto;
+      opacity: 0.84;
+    }
+    .jog-area { width: 112px; height: 112px; }
+    .jog-knob { width: 46px; height: 46px; }
+    .jog-hint, .pad-brand { display: none; }
+    .diamond-pad { width: 134px; height: 134px; }
+    .circle-btn { width: 46px; height: 46px; font-size: 10px; }
+    .btn-y { left: 44px; }
+    .btn-a { left: 44px; }
+    .side-panel { display: none; }
   }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>⚡ RE-VOLT 3D · 최대 4인 RC카 레이싱</h1>
+  <h1>⚡ RE-VOLT 3D · 4인 RC카 레이싱</h1>
   <div class="badge" id="connBadge">방 생성 중...</div>
 </header>
 
 <div class="lobby">
-  <div class="invite-box">
+  <div class="control-group">
+    <select id="carSelect" onchange="onCarModelChanged()">
+      <option value="BANDIT">차량: RC Bandit (밸런스)</option>
+      <option value="DUSTMITE">차량: Dust Mite (코너링 버기)</option>
+      <option value="PHATSLUG">차량: Phat Slug (최고속 트럭)</option>
+      <option value="SPRINTER">차량: Sprinter XL (급가속 랠리)</option>
+    </select>
     <select id="mapSelect" onchange="onMapChanged()">
-      <option value="HOOD">맵 1: TOYS IN THE HOOD 1 (동네 앞마당)</option>
-      <option value="MARKET">맵 2: SUPERMARKET 1 (슈퍼마켓 통로)</option>
-      <option value="MUSEUM">맵 3: MUSEUM 2 (자연사 박물관)</option>
+      <option value="HOOD">맵: TOYS IN THE HOOD 1</option>
+      <option value="MARKET">맵: SUPERMARKET 1</option>
+      <option value="MUSEUM">맵: MUSEUM 2</option>
     </select>
     <input type="text" id="inviteUrl" readonly value="초대 링크 생성 중...">
     <button class="btn-outline" id="copyBtn" onclick="copyInvite()" disabled>링크 복사</button>
   </div>
-  <div style="display:flex; gap:6px;">
-    <button class="btn-accent" id="startBtn" onclick="startRace()" disabled>레이스 시작 (1/4명)</button>
-    <button class="btn-outline" onclick="startSolo()">혼자 연습 (AI 3대)</button>
+  <div style="display:flex; gap:5px;">
+    <button class="btn-accent" id="startBtn" onclick="startRace()" disabled>시작 (1/4명)</button>
+    <button class="btn-outline" onclick="startSolo()">혼자 연습</button>
   </div>
 </div>
 
 <div class="race-container">
   <div class="track-card">
     <div id="gameViewport">
-      <div class="hud-top">
+      <div class="hud-top-left">
         <div class="hud-pill" id="hudLapRank">POS 1/1 · LAP 1/3</div>
         <div class="item-slot" id="itemSlot">
           <span id="itemIcon">⚡</span>
           <small id="itemName">아이템 없음</small>
         </div>
       </div>
+
+      <!-- 우측 상단 실시간 전체 트랙 미니맵 -->
+      <div class="minimap-box">
+        <div class="minimap-title">TRACK RADAR</div>
+        <canvas id="minimapCanvas" width="120" height="120"></canvas>
+      </div>
+
       <div class="toast-msg" id="toastMsg">⚡ 픽업 획득!</div>
     </div>
 
-    <div class="touch-pad">
-      <div class="pad-btn side-steer" data-key="ArrowLeft">
-        <span>◀ 좌회전</span>
+    <!-- 진짜 조이패드형 컨트롤러: 왼쪽 조그키 + 오른쪽 4개 원형 버튼 -->
+    <div class="joypad-dock">
+      <div class="jog-area" id="jogArea">
+        <div class="jog-cross"></div>
+        <div class="jog-knob" id="jogKnob"></div>
+        <div class="jog-hint">조그키 (좌/우 핸들)</div>
       </div>
 
-      <div class="pad-center-col">
-        <div class="pad-btn" data-key="ArrowUp">
-          <span>▲ 전진 가속</span>
-        </div>
-        <div class="pad-btn item-fire" onclick="useHeldItem()">
-          <span>⚡ 아이템 사용 (Space)</span>
-        </div>
-        <div class="pad-btn brake" data-key="ArrowDown">
-          <span>▼ 후진 / 브레이크</span>
-        </div>
+      <div class="pad-brand">
+        RE-VOLT WIRELESS CONTROLLER
+        <span>PC: 방향키(←→↑↓) · Space(아이템) · C(시점)</span>
       </div>
 
-      <div class="pad-btn side-steer" data-key="ArrowRight">
-        <span>우회전 ▶</span>
+      <div class="diamond-pad">
+        <button class="circle-btn btn-y" onclick="cycleCameraShortcut()">
+          <span>시점</span>
+          <small id="padCamLabel">기본</small>
+        </button>
+        <button class="circle-btn btn-b" data-key="ArrowDown">
+          <span>후진</span>
+          <small>BRAKE</small>
+        </button>
+        <button class="circle-btn btn-x" onclick="useHeldItem()">
+          <span>아이템</span>
+          <small>FIRE</small>
+        </button>
+        <button class="circle-btn btn-a" data-key="ArrowUp">
+          <span>가속</span>
+          <small>ACCEL</small>
+        </button>
       </div>
     </div>
   </div>
 
   <div class="side-panel">
     <div class="panel-title">
-      <span>실시간 레이스 순위</span>
+      <span>실시간 순위 (클릭 시 시점 전환)</span>
       <span id="mapLabelBadge" style="font-size:10px; color:#2563eb;">TOYS IN THE HOOD 1</span>
     </div>
 
@@ -393,20 +587,18 @@
 
     <div class="stat-row-grid">
       <div class="stat-box">
-        <div>RC 속도: <strong id="speedVal">0</strong> km/h</div>
-        <div style="margin-top:4px;">상태: <strong id="statusVal">정상 주행</strong></div>
+        <div>속도: <strong id="speedVal">0</strong> km/h</div>
+        <div style="margin-top:3px;">상태: <strong id="statusVal">정상 주행</strong></div>
       </div>
       <div class="stat-box">
-        <div>현재 순위: <strong id="myRankVal">1위</strong></div>
-        <div style="margin-top:4px;">완주 기준: <strong>3 LAPS</strong></div>
+        <div>순위: <strong id="myRankVal">1위</strong></div>
+        <div style="margin-top:3px;">시점: <strong id="camModeLabel">기본 뷰</strong></div>
       </div>
     </div>
 
-    <div class="help-text">
-      <strong>리볼트(Re-Volt) 조작 및 아이템</strong><br>
-      · <strong>PC</strong>: 방향키(← → ↑ ↓) 주행 / <strong>Space</strong> 아이템 발사<br>
-      · <strong>노란 번개(⚡)</strong>를 통과하면 <strong>터보 배터리·폭죽 미사일·물풍선·전기충격파</strong> 중 1개를 획득합니다.<br>
-      · 혼자 연습 모드에서는 실제 리볼트 라이벌 RC카(AI 3대)와 대결합니다.
+    <div class="car-spec-card" id="carSpecBox">
+      <strong>선택 차종: RC Bandit</strong><br>
+      최고속 ★★★★☆ · 가속 ★★★★☆ · 코너링 ★★★★☆
     </div>
   </div>
 </div>
@@ -424,12 +616,61 @@
 const MAX_PLAYERS = 4;
 const TOTAL_LAPS = 3;
 
-const RC_SPECS = [
-  { slot: 0, name: 'RC Bandit (P1)', color: 0x2563eb, hex: '#2563eb' },
-  { slot: 1, name: 'Dust Mite (P2)', color: 0xdc2626, hex: '#dc2626' },
-  { slot: 2, name: 'Phat Slug (P3)', color: 0x16a34a, hex: '#16a34a' },
-  { slot: 3, name: 'Sprinter XL (P4)', color: 0xf59e0b, hex: '#f59e0b' }
-];
+// 리볼트 대표 차종 4종 데이터 (능력치 & 색상)
+const CAR_MODELS = {
+  BANDIT: {
+    key: 'BANDIT',
+    name: 'RC Bandit',
+    short: 'Bandit',
+    bodyHex: 0x2563eb,
+    wingHex: 0xfacc15,
+    cssHex: '#2563eb',
+    maxSpeed: 45,
+    accel: 35,
+    steerRate: 2.55,
+    type: 'BUGGY',
+    desc: '최고속 ★★★★☆ · 가속 ★★★★☆ · 코너링 ★★★★☆'
+  },
+  DUSTMITE: {
+    key: 'DUSTMITE',
+    name: 'Dust Mite',
+    short: 'DustMite',
+    bodyHex: 0xdc2626,
+    wingHex: 0xf8fafc,
+    cssHex: '#dc2626',
+    maxSpeed: 42,
+    accel: 38,
+    steerRate: 3.05,
+    type: 'BUGGY',
+    desc: '최고속 ★★★☆☆ · 가속 ★★★★★ · 코너링 ★★★★★'
+  },
+  PHATSLUG: {
+    key: 'PHATSLUG',
+    name: 'Phat Slug',
+    short: 'PhatSlug',
+    bodyHex: 0x16a34a,
+    wingHex: 0x1e293b,
+    cssHex: '#16a34a',
+    maxSpeed: 49,
+    accel: 29,
+    steerRate: 2.25,
+    type: 'TRUCK',
+    desc: '최고속 ★★★★★ · 가속 ★★★☆☆ · 코너링 ★★★☆☆'
+  },
+  SPRINTER: {
+    key: 'SPRINTER',
+    name: 'Sprinter XL',
+    short: 'Sprinter',
+    bodyHex: 0xf59e0b,
+    wingHex: 0x0f172a,
+    cssHex: '#f59e0b',
+    maxSpeed: 46,
+    accel: 41,
+    steerRate: 2.65,
+    type: 'RALLY',
+    desc: '최고속 ★★★★☆ · 가속 ★★★★★ · 코너링 ★★★★☆'
+  }
+};
 
 const ITEMS = [
   { id: 'BATTERY', icon: '🔋', name: '터보 배터리' },
@@ -438,8 +679,6 @@ const ITEMS = [
   { id: 'SHOCK',   icon: '⚡', name: '전기 충격파' }
 ];
 
-// ================= 리볼트 실제 맵 3종 데이터 =================
-// 폐곡선 웨이포인트(반시계/시계 방향 트랙 루프) 및 테마 환경
 const MAPS = {
   HOOD: {
     title: 'TOYS IN THE HOOD 1',
@@ -499,6 +738,11 @@ const MAPS = {
 };
 
 let currentMapKey = 'HOOD';
+let myModelKey = 'BANDIT';
+
+// 카메라 시점 모드: 'CHASE' | 'COCKPIT' | 'TOP' | 'SPECTATE'
+let cameraMode = 'CHASE';
+let watchedPeerId = null;
 
 // ================= Three.js 3D 씬 초기화 =================
 const viewport = document.getElementById('gameViewport');
@@ -510,8 +754,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 viewport.appendChild(renderer.domElement);
 
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.68);
-scene.add(ambientLight);
+scene.add(new THREE.AmbientLight(0xffffff, 0.72));
 const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
 dirLight.position.set(60, 120, 50);
 dirLight.castShadow = true;
@@ -521,10 +764,10 @@ const worldGroup = new THREE.Group();
 scene.add(worldGroup);
 
 let trackPoints = [];
-let trackNormals = [];
+let trackBounds = { minX: -50, maxX: 220, minZ: -160, maxZ: 100 };
 let pickupMeshes = [];
-let hazards = [];     // { x, z, type, mesh, ttl }
-let projectiles = []; // { x, z, angle, ownerId, mesh, ttl }
+let hazards = [];
+let projectiles = [];
 
 function buildMapGeometry(mapKey) {
   while (worldGroup.children.length > 0) {
@@ -536,9 +779,8 @@ function buildMapGeometry(mapKey) {
 
   const cfg = MAPS[mapKey] || MAPS.HOOD;
   scene.background = new THREE.Color(cfg.sky);
-  scene.fog = new THREE.Fog(cfg.sky, 110, 340);
+  scene.fog = new THREE.Fog(cfg.sky, 120, 360);
 
-  // 바닥 지형
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(900, 900),
     new THREE.MeshStandardMaterial({ color: cfg.ground, roughness: 0.85 })
@@ -548,12 +790,20 @@ function buildMapGeometry(mapKey) {
   ground.receiveShadow = true;
   worldGroup.add(ground);
 
-  // 스플라인 폐곡선 트랙 샘플링
   const vecs = cfg.waypoints.map(p => new THREE.Vector3(p.x, 0, p.z));
   const curve = new THREE.CatmullRomCurve3(vecs, true, 'catmullrom', 0.35);
   const SAMPLES = 240;
   trackPoints = curve.getSpacedPoints(SAMPLES);
-  trackNormals = [];
+
+  // 미니맵 좌표 정규화용 경계 계산
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  trackPoints.forEach(pt => {
+    if (pt.x < minX) minX = pt.x;
+    if (pt.x > maxX) maxX = pt.x;
+    if (pt.z < minZ) minZ = pt.z;
+    if (pt.z > maxZ) maxZ = pt.z;
+  });
+  trackBounds = { minX, maxX, minZ, maxZ };
 
   const roadMat = new THREE.MeshStandardMaterial({ color: cfg.roadColor, roughness: 0.6 });
   const curbMat = new THREE.MeshStandardMaterial({ color: cfg.curbColor, roughness: 0.5 });
@@ -563,20 +813,17 @@ function buildMapGeometry(mapKey) {
     const p2 = trackPoints[(i + 1) % SAMPLES];
     const dir = new THREE.Vector3().subVectors(p2, p1).normalize();
     const norm = new THREE.Vector3(-dir.z, 0, dir.x);
-    trackNormals.push(norm);
 
     const segLen = p1.distanceTo(p2) + 0.6;
     const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
     const angle = Math.atan2(dir.x, dir.z);
 
-    // 트랙 노면
     const roadSeg = new THREE.Mesh(new THREE.BoxGeometry(cfg.roadWidth, 0.12, segLen), roadMat);
     roadSeg.position.set(mid.x, 0.02, mid.z);
     roadSeg.rotation.y = angle;
     roadSeg.receiveShadow = true;
     worldGroup.add(roadSeg);
 
-    // 좌우 연석(가드레일)
     [-1, 1].forEach(side => {
       const curb = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.55, segLen), curbMat);
       curb.position.set(
@@ -588,13 +835,11 @@ function buildMapGeometry(mapKey) {
       worldGroup.add(curb);
     });
 
-    // 맵별 주변 소품 배치 (장난감/RC 스케일 느낌 강조)
     if (i % 10 === 0) {
       [-1, 1].forEach(side => {
         const px = mid.x + norm.x * (cfg.roadWidth / 2 + 6.5) * side;
         const pz = mid.z + norm.z * (cfg.roadWidth / 2 + 6.5) * side;
         if (mapKey === 'HOOD') {
-          // 주택/가로수
           const trunk = new THREE.Mesh(
             new THREE.CylinderGeometry(0.4, 0.5, 4, 8),
             new THREE.MeshStandardMaterial({ color: 0x78350f })
@@ -607,7 +852,6 @@ function buildMapGeometry(mapKey) {
           crown.position.set(px, 5.8, pz);
           worldGroup.add(trunk, crown);
         } else if (mapKey === 'MARKET') {
-          // 대형 마트 진열대
           const shelf = new THREE.Mesh(
             new THREE.BoxGeometry(4.2, 8.5, 8),
             new THREE.MeshStandardMaterial({ color: i % 20 === 0 ? 0xef4444 : 0x0284c7 })
@@ -616,7 +860,6 @@ function buildMapGeometry(mapKey) {
           shelf.rotation.y = angle;
           worldGroup.add(shelf);
         } else {
-          // 박물관 대리석 기둥 & 황금 장식
           const pillar = new THREE.Mesh(
             new THREE.CylinderGeometry(1.1, 1.3, 11, 12),
             new THREE.MeshStandardMaterial({ color: 0xd6d3d1 })
@@ -627,7 +870,6 @@ function buildMapGeometry(mapKey) {
       });
     }
 
-    // 리볼트 상징 노란 번개 아이템(픽업) 배치
     if (i % 24 === 12) {
       const bolt = new THREE.Mesh(
         new THREE.OctahedronGeometry(0.85, 0),
@@ -641,7 +883,6 @@ function buildMapGeometry(mapKey) {
     }
   }
 
-  // 출발/결승선 체커 아치
   const startP = trackPoints[0];
   const nextP = trackPoints[1];
   const startAngle = Math.atan2(nextP.x - startP.x, nextP.z - startP.z);
@@ -652,100 +893,328 @@ function buildMapGeometry(mapKey) {
   startLine.position.set(startP.x, 0.05, startP.z);
   startLine.rotation.y = startAngle;
   worldGroup.add(startLine);
+
+  drawMinimap();
 }
 
-// 3D RC카 메시 생성기 (안테나 + 대형 스포일러 + 오프로드 타이어)
-function createRCCarMesh(bodyHex) {
+// ================= 우측 상단 미니맵 렌더링 =================
+const minimapCanvas = document.getElementById('minimapCanvas');
+const mctx = minimapCanvas.getContext('2d');
+
+function worldToMinimap(wx, wz) {
+  const pad = 14;
+  const w = minimapCanvas.width - pad * 2;
+  const h = minimapCanvas.height - pad * 2;
+  const spanX = Math.max(1, trackBounds.maxX - trackBounds.minX);
+  const spanZ = Math.max(1, trackBounds.maxZ - trackBounds.minZ);
+  const scale = Math.min(w / spanX, h / spanZ);
+
+  const offsetX = pad + (w - spanX * scale) / 2;
+  const offsetY = pad + (h - spanZ * scale) / 2;
+
+  return {
+    x: offsetX + (wx - trackBounds.minX) * scale,
+    y: offsetY + (wz - trackBounds.minZ) * scale
+  };
+}
+
+function drawMinimap() {
+  const cw = minimapCanvas.width;
+  const ch = minimapCanvas.height;
+  mctx.clearRect(0, 0, cw, ch);
+
+  if (trackPoints.length === 0) return;
+
+  // 트랙 외곽선 및 도로선
+  mctx.lineJoin = 'round';
+  mctx.lineCap = 'round';
+  mctx.beginPath();
+  trackPoints.forEach((pt, idx) => {
+    const p = worldToMinimap(pt.x, pt.z);
+    if (idx === 0) mctx.moveTo(p.x, p.y);
+    else mctx.lineTo(p.x, p.y);
+  });
+  mctx.closePath();
+  mctx.strokeStyle = '#94a3b8';
+  mctx.lineWidth = 6;
+  mctx.stroke();
+
+  mctx.strokeStyle = '#1e293b';
+  mctx.lineWidth = 3;
+  mctx.stroke();
+
+  // 출발/결승선 점
+  const sp = worldToMinimap(trackPoints[0].x, trackPoints[0].z);
+  mctx.fillStyle = '#ffffff';
+  mctx.fillRect(sp.x - 4, sp.y - 2, 8, 4);
+
+  // 모든 플레이어(P1~P4) 동그란 점 표시
+  const meId = myPeerId || 'solo-me';
+  players.forEach((p) => {
+    const pos = worldToMinimap(p.x, p.z);
+    const isMe = p.peerId === meId;
+    mctx.beginPath();
+    mctx.arc(pos.x, pos.y, isMe ? 5.2 : 4.2, 0, Math.PI * 2);
+    mctx.fillStyle = p.hex;
+    mctx.fill();
+    mctx.lineWidth = isMe ? 2 : 1.2;
+    mctx.strokeStyle = isMe ? '#fef08a' : '#ffffff';
+    mctx.stroke();
+  });
+}
+
+// ================= 3D RC카 차종별 메시 생성 =================
+function createNameTagSprite(labelText, bgHex) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 64;
+  const g = c.getContext('2d');
+
+  g.fillStyle = 'rgba(15, 28, 54, 0.88)';
+  g.fillRect(16, 10, 224, 44);
+  g.strokeStyle = bgHex;
+  g.lineWidth = 5;
+  g.strokeRect(16, 10, 224, 44);
+
+  g.fillStyle = '#ffffff';
+  g.font = 'bold 23px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(labelText, 128, 33);
+
+  const tex = new THREE.CanvasTexture(c);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+  sprite.scale.set(3.8, 0.95, 1);
+  sprite.position.set(0, 2.85, 0);
+  return sprite;
+}
+
+function createRCCarMesh(modelKey, labelText) {
+  const model = CAR_MODELS[modelKey] || CAR_MODELS.BANDIT;
   const group = new THREE.Group();
 
+  const isTruck = model.type === 'TRUCK';
+  const bodyH = isTruck ? 0.78 : 0.54;
+  const bodyW = isTruck ? 1.95 : 1.72;
+  const wheelR = isTruck ? 0.56 : 0.43;
+
   const body = new THREE.Mesh(
-    new THREE.BoxGeometry(1.7, 0.55, 2.9),
-    new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.3, metalness: 0.2 })
+    new THREE.BoxGeometry(bodyW, bodyH, 2.95),
+    new THREE.MeshStandardMaterial({ color: model.bodyHex, roughness: 0.28, metalness: 0.22 })
   );
-  body.position.y = 0.52;
+  body.position.y = wheelR + bodyH * 0.45;
   body.castShadow = true;
   group.add(body);
 
   const cabin = new THREE.Mesh(
-    new THREE.BoxGeometry(1.25, 0.42, 1.3),
+    new THREE.BoxGeometry(bodyW * 0.72, 0.44, 1.35),
     new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 })
   );
-  cabin.position.set(0, 0.92, -0.1);
+  cabin.position.set(0, body.position.y + bodyH * 0.5 + 0.18, -0.05);
   group.add(cabin);
 
-  // 리어 윙 스포일러
+  // 전조등
+  const headMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  [-0.55, 0.55].forEach(hx => {
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.1), headMat);
+    lamp.position.set(hx, body.position.y, -1.48);
+    group.add(lamp);
+  });
+
+  // 리어 스포일러 윙
   const wing = new THREE.Mesh(
-    new THREE.BoxGeometry(1.8, 0.12, 0.45),
-    new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+    new THREE.BoxGeometry(bodyW + 0.15, 0.12, 0.46),
+    new THREE.MeshStandardMaterial({ color: model.wingHex })
   );
-  wing.position.set(0, 1.12, 1.3);
+  wing.position.set(0, cabin.position.y + 0.2, 1.32);
   group.add(wing);
 
   // RC 무선 안테나
   const antenna = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.03, 0.03, 1.7, 6),
+    new THREE.CylinderGeometry(0.03, 0.03, 1.85, 6),
     new THREE.MeshBasicMaterial({ color: 0xe2e8f0 })
   );
-  antenna.position.set(-0.55, 1.4, 0.9);
+  antenna.position.set(-0.6, cabin.position.y + 0.65, 0.95);
   group.add(antenna);
 
-  // 4바퀴 타이어
-  const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.34, 14);
+  // 4바퀴 오프로드 타이어
+  const wheelGeo = new THREE.CylinderGeometry(wheelR, wheelR, isTruck ? 0.46 : 0.36, 14);
   wheelGeo.rotateZ(Math.PI / 2);
   const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8 });
-  [[-0.95, 0.95], [0.95, 0.95], [-0.95, -0.95], [0.95, -0.95]].forEach(([wx, wz]) => {
+  const wxOff = bodyW / 2 + 0.14;
+  [[-wxOff, 0.95], [wxOff, 0.95], [-wxOff, -0.95], [wxOff, -0.95]].forEach(([wx, wz]) => {
     const w = new THREE.Mesh(wheelGeo, wheelMat);
-    w.position.set(wx, 0.42, wz);
+    w.position.set(wx, wheelR, wz);
     group.add(w);
   });
+
+  if (labelText) {
+    group.add(createNameTagSprite(labelText, model.cssHex));
+  }
 
   return group;
 }
 
-// ================= 게임 및 멀티플레이 상태 =================
+// ================= 카메라 시점 제어 =================
+function setCameraMode(mode, targetPid = null) {
+  cameraMode = mode;
+  if (mode === 'SPECTATE' && targetPid) {
+    watchedPeerId = targetPid;
+  } else if (mode !== 'SPECTATE') {
+    watchedPeerId = null;
+  }
+  updateViewButtons();
+  updateLeaderboard();
+}
+
+function cycleWatchTarget() {
+  const meId = myPeerId || 'solo-me';
+  const others = Array.from(players.keys()).filter(pid => pid !== meId);
+  if (others.length === 0) {
+    showToast('관전할 다른 유저 차량이 없습니다.');
+    setCameraMode('CHASE');
+    return;
+  }
+  if (cameraMode !== 'SPECTATE') {
+    setCameraMode('SPECTATE', others[0]);
+  } else {
+    const idx = others.indexOf(watchedPeerId);
+    const nextPid = others[(idx + 1) % others.length];
+    setCameraMode('SPECTATE', nextPid);
+  }
+  const targetObj = players.get(watchedPeerId);
+  if (targetObj) showToast(`🎥 ${targetObj.name} 시점으로 전환`);
+}
+
+function cycleCameraShortcut() {
+  const order = ['CHASE', 'COCKPIT', 'TOP', 'SPECTATE'];
+  const next = order[(order.indexOf(cameraMode) + 1) % order.length];
+  if (next === 'SPECTATE') {
+    cycleWatchTarget();
+  } else {
+    setCameraMode(next);
+  }
+}
+
+function updateViewButtons() {
+  const shortMap = { CHASE: '기본', COCKPIT: '운전', TOP: '탑뷰', SPECTATE: '관전' };
+  const fullMap  = { CHASE: '기본 뷰', COCKPIT: '운전 모드', TOP: '위에서 보기', SPECTATE: '다른 차 보기' };
+  document.getElementById('padCamLabel').innerText = shortMap[cameraMode] || '기본';
+  document.getElementById('camModeLabel').innerText = fullMap[cameraMode] || '기본 뷰';
+}
+
+function updateCameraPosition() {
+  const meId = myPeerId || 'solo-me';
+  let targetX = myCar.x;
+  let targetZ = myCar.z;
+  let targetAngle = myCar.angle;
+  let isTurbo = myCar.turboTimer > 0;
+
+  if (cameraMode === 'SPECTATE' && watchedPeerId && players.has(watchedPeerId)) {
+    const wp = players.get(watchedPeerId);
+    targetX = wp.x;
+    targetZ = wp.z;
+    targetAngle = wp.angle;
+    isTurbo = false;
+  }
+
+  const myMesh = carMeshes.get(meId);
+  if (myMesh) {
+    myMesh.visible = (cameraMode !== 'COCKPIT');
+  }
+
+  if (cameraMode === 'COCKPIT') {
+    const eyeX = targetX + Math.sin(targetAngle) * 0.45;
+    const eyeZ = targetZ + Math.cos(targetAngle) * 0.45;
+    camera.position.set(eyeX, 1.38, eyeZ);
+    camera.lookAt(
+      targetX + Math.sin(targetAngle) * 18,
+      1.15,
+      targetZ + Math.cos(targetAngle) * 18
+    );
+  } else if (cameraMode === 'TOP') {
+    camera.position.lerp(new THREE.Vector3(targetX, 36, targetZ + 12), 0.18);
+    camera.lookAt(targetX, 0, targetZ - 2);
+  } else {
+    const camDist = isTurbo ? 12.2 : 10.6;
+    const camHeight = 5.4;
+    const desiredX = targetX - Math.sin(targetAngle) * camDist;
+    const desiredZ = targetZ - Math.cos(targetAngle) * camDist;
+    camera.position.lerp(new THREE.Vector3(desiredX, camHeight, desiredZ), 0.18);
+    camera.lookAt(
+      targetX + Math.sin(targetAngle) * 5.5,
+      1.1,
+      targetZ + Math.cos(targetAngle) * 5.5
+    );
+  }
+}
+
+// ================= 왼쪽 조그키 (아날로그 스티어링) & 오른쪽 4버튼 =================
+let steerAnalog = 0; // -1.0 (우) ~ +1.0 (좌)
+const jogArea = document.getElementById('jogArea');
+const jogKnob = document.getElementById('jogKnob');
+let jogPointerId = null;
+
+function handleJogMove(clientX, clientY) {
+  const rect = jogArea.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const maxR = rect.width * 0.34;
+
+  let dx = clientX - cx;
+  let dy = clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxR) {
+    dx = (dx / dist) * maxR;
+    dy = (dy / dist) * maxR;
+  }
+  jogKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  // 왼쪽(-dx) -> 양수 좌회전, 오른쪽(+dx) -> 음수 우회전
+  steerAnalog = Math.max(-1, Math.min(1, -dx / maxR));
+}
+
+function resetJog() {
+  jogPointerId = null;
+  steerAnalog = 0;
+  jogKnob.style.transform = 'translate(0px, 0px)';
+}
+
+jogArea.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  jogArea.setPointerCapture(e.pointerId);
+  jogPointerId = e.pointerId;
+  handleJogMove(e.clientX, e.clientY);
+});
+jogArea.addEventListener('pointermove', (e) => {
+  if (e.pointerId === jogPointerId) {
+    handleJogMove(e.clientX, e.clientY);
+  }
+});
+jogArea.addEventListener('pointerup', (e) => {
+  if (e.pointerId === jogPointerId) resetJog();
+});
+jogArea.addEventListener('pointercancel', (e) => {
+  if (e.pointerId === jogPointerId) resetJog();
+});
+
+// 오른쪽 원형 버튼 멀티터치 바인딩
 const keys = {};
-let isRacing = false;
-let isSolo = false;
-let lastTime = 0;
-let raceStartTime = 0;
-
-let mySlot = 0;
-let myPeerId = '';
-const players = new Map();   // peerId -> player state
-const carMeshes = new Map(); // peerId -> THREE.Group
-let aiCars = [];             // 혼자 연습용 AI 3대
-let finishedOrder = [];
-
-const myCar = {
-  x: 0, z: 0,
-  angle: Math.PI, // -Z 방향 출발
-  speed: 0,
-  lap: 1,
-  wpIndex: 0,
-  progressScore: 0,
-  heldItem: null,
-  turboTimer: 0,
-  spinTimer: 0,
-  finished: false
-};
-
-// 멀티터치 바인딩
-const activePointers = new Map();
-document.querySelectorAll('.pad-btn[data-key]').forEach(btn => {
+const activeBtnPointers = new Map();
+document.querySelectorAll('.circle-btn[data-key]').forEach(btn => {
   const keyName = btn.dataset.key;
   const press = (e) => {
     e.preventDefault();
     btn.setPointerCapture(e.pointerId);
-    activePointers.set(e.pointerId, { keyName, btn });
+    activeBtnPointers.set(e.pointerId, { keyName, btn });
     keys[keyName] = true;
     btn.classList.add('active');
   };
   const release = (e) => {
-    if (!activePointers.has(e.pointerId)) return;
-    const info = activePointers.get(e.pointerId);
-    activePointers.delete(e.pointerId);
+    if (!activeBtnPointers.has(e.pointerId)) return;
+    const info = activeBtnPointers.get(e.pointerId);
+    activeBtnPointers.delete(e.pointerId);
     let still = false;
-    activePointers.forEach(v => { if (v.keyName === info.keyName) still = true; });
+    activeBtnPointers.forEach(v => { if (v.keyName === info.keyName) still = true; });
     if (!still) {
       keys[info.keyName] = false;
       info.btn.classList.remove('active');
@@ -755,6 +1224,32 @@ document.querySelectorAll('.pad-btn[data-key]').forEach(btn => {
   btn.addEventListener('pointerup', release);
   btn.addEventListener('pointercancel', release);
 });
+
+// ================= 게임 및 멀티플레이 상태 =================
+let isRacing = false;
+let isSolo = false;
+let lastTime = 0;
+let raceStartTime = 0;
+
+let mySlot = 0;
+let myPeerId = '';
+const players = new Map();
+const carMeshes = new Map();
+let aiCars = [];
+let finishedOrder = [];
+
+const myCar = {
+  x: 0, z: 0,
+  angle: Math.PI,
+  speed: 0,
+  lap: 1,
+  wpIndex: 0,
+  progressScore: 0,
+  heldItem: null,
+  turboTimer: 0,
+  spinTimer: 0,
+  finished: false
+};
 
 // ================= PeerJS 최대 4인 P2P 네트워크 =================
 let peer = null;
@@ -771,11 +1266,12 @@ function initPeer() {
     myPeerId = id;
     if (isHost) {
       mySlot = 0;
-      registerPlayer(id, 0);
+      registerPlayer(id, 0, myModelKey);
       const link = `${window.location.origin}${window.location.pathname}?room=${id}`;
       document.getElementById('inviteUrl').value = link;
       document.getElementById('copyBtn').disabled = false;
       updateLobbyUI();
+      syncAllCarMeshes();
     } else {
       document.getElementById('mapSelect').disabled = true;
       document.getElementById('inviteUrl').value = '방장 서버에 접속 중...';
@@ -796,9 +1292,11 @@ function initPeer() {
         const slot = findFreeSlot();
         if (slot === -1) { c.close(); return; }
         guestConns.set(c.peer, c);
-        registerPlayer(c.peer, slot);
+        const defaultKeys = ['BANDIT', 'DUSTMITE', 'PHATSLUG', 'SPRINTER'];
+        registerPlayer(c.peer, slot, defaultKeys[slot]);
         broadcastRoster();
         updateLobbyUI();
+        syncAllCarMeshes();
       });
 
       c.on('data', (msg) => handleHostMsg(c.peer, msg));
@@ -824,14 +1322,17 @@ function findFreeSlot() {
   return -1;
 }
 
-function registerPlayer(peerId, slot) {
-  const spec = RC_SPECS[slot] || RC_SPECS[0];
+function registerPlayer(peerId, slot, modelKey) {
+  const m = CAR_MODELS[modelKey] || CAR_MODELS.BANDIT;
+  const meId = myPeerId || 'solo-me';
+  const label = peerId === meId ? `P${slot + 1}·${m.short}(나)` : `P${slot + 1}·${m.short}`;
   players.set(peerId, {
     peerId,
     slot,
-    name: spec.name,
-    color: spec.color,
-    hex: spec.hex,
+    modelKey: m.key,
+    name: `P${slot + 1} (${m.name})`,
+    short: label,
+    hex: m.cssHex,
     x: (slot - 1.5) * 2.6,
     z: 0,
     angle: Math.PI,
@@ -839,7 +1340,18 @@ function registerPlayer(peerId, slot) {
     progressScore: 0,
     finishedRank: null
   });
-  ensureCarMesh(peerId, spec.color);
+  rebuildCarMesh(peerId, m.key, label);
+}
+
+function rebuildCarMesh(peerId, modelKey, labelText) {
+  if (carMeshes.has(peerId)) {
+    scene.remove(carMeshes.get(peerId));
+    carMeshes.delete(peerId);
+  }
+  const mesh = createRCCarMesh(modelKey, labelText);
+  scene.add(mesh);
+  carMeshes.set(peerId, mesh);
+  return mesh;
 }
 
 function removePlayer(peerId) {
@@ -848,14 +1360,21 @@ function removePlayer(peerId) {
     scene.remove(carMeshes.get(peerId));
     carMeshes.delete(peerId);
   }
+  if (watchedPeerId === peerId) setCameraMode('CHASE');
 }
 
-function ensureCarMesh(peerId, colorHex) {
-  if (carMeshes.has(peerId)) return carMeshes.get(peerId);
-  const mesh = createRCCarMesh(colorHex);
-  scene.add(mesh);
-  carMeshes.set(peerId, mesh);
-  return mesh;
+function syncAllCarMeshes() {
+  players.forEach((p, pid) => {
+    let mesh = carMeshes.get(pid);
+    if (!mesh) mesh = rebuildCarMesh(pid, p.modelKey, p.short);
+    mesh.position.set(p.x, 0.05, p.z);
+    mesh.rotation.y = p.angle + Math.PI;
+  });
+  drawMinimap();
+  if (!isRacing) {
+    updateCameraPosition();
+    renderer.render(scene, camera);
+  }
 }
 
 function broadcastToGuests(payload, excludeId = null) {
@@ -865,8 +1384,31 @@ function broadcastToGuests(payload, excludeId = null) {
 }
 
 function broadcastRoster() {
-  const roster = Array.from(players.values()).map(p => ({ peerId: p.peerId, slot: p.slot }));
+  const roster = Array.from(players.values()).map(p => ({
+    peerId: p.peerId,
+    slot: p.slot,
+    modelKey: p.modelKey
+  }));
   broadcastToGuests({ type: 'ROSTER', roster, mapKey: currentMapKey });
+}
+
+function onCarModelChanged() {
+  myModelKey = document.getElementById('carSelect').value;
+  const m = CAR_MODELS[myModelKey] || CAR_MODELS.BANDIT;
+  document.getElementById('carSpecBox').innerHTML = `<strong>선택 차종: ${m.name}</strong><br>${m.desc}`;
+
+  const meId = myPeerId || 'solo-me';
+  if (players.has(meId)) {
+    registerPlayer(meId, mySlot, myModelKey);
+    syncAllCarMeshes();
+    updateLeaderboard();
+  }
+
+  if (isHost) {
+    broadcastRoster();
+  } else if (hostConn && hostConn.open) {
+    hostConn.send({ type: 'SELECT_CAR', modelKey: myModelKey });
+  }
 }
 
 function onMapChanged() {
@@ -874,11 +1416,20 @@ function onMapChanged() {
   currentMapKey = document.getElementById('mapSelect').value;
   document.getElementById('mapLabelBadge').innerText = MAPS[currentMapKey].title;
   buildMapGeometry(currentMapKey);
+  syncAllCarMeshes();
   broadcastRoster();
 }
 
 function handleHostMsg(senderId, msg) {
-  if (msg.type === 'POS') {
+  if (msg.type === 'SELECT_CAR') {
+    const p = players.get(senderId);
+    if (p && CAR_MODELS[msg.modelKey]) {
+      registerPlayer(senderId, p.slot, msg.modelKey);
+      broadcastRoster();
+      syncAllCarMeshes();
+      updateLeaderboard();
+    }
+  } else if (msg.type === 'POS') {
     const p = players.get(senderId);
     if (p) {
       p.x = msg.x; p.z = msg.z; p.angle = msg.angle;
@@ -899,6 +1450,7 @@ function bindGuestConn(conn) {
     setBadge('방장 연결 완료 · 출발 대기 중');
     document.getElementById('inviteUrl').value = '리볼트 4인 방에 입장했습니다';
     document.getElementById('startBtn').style.display = 'none';
+    conn.send({ type: 'SELECT_CAR', modelKey: myModelKey });
   });
 
   conn.on('data', (msg) => {
@@ -914,10 +1466,17 @@ function bindGuestConn(conn) {
       const nextIds = new Set(msg.roster.map(r => r.peerId));
       Array.from(players.keys()).forEach(pid => { if (!nextIds.has(pid)) removePlayer(pid); });
       msg.roster.forEach(item => {
-        if (item.peerId === myPeerId) mySlot = item.slot;
-        if (!players.has(item.peerId)) registerPlayer(item.peerId, item.slot);
+        if (item.peerId === myPeerId) {
+          mySlot = item.slot;
+          myCar.x = (mySlot - 1.5) * 2.6;
+        }
+        const prev = players.get(item.peerId);
+        if (!prev || prev.modelKey !== item.modelKey || prev.slot !== item.slot) {
+          registerPlayer(item.peerId, item.slot, item.modelKey);
+        }
       });
       setBadge(`대기 중 (${players.size}/${MAX_PLAYERS}명 접속)`);
+      syncAllCarMeshes();
       updateLeaderboard();
     } else if (msg.type === 'START') {
       currentMapKey = msg.mapKey || currentMapKey;
@@ -953,7 +1512,7 @@ function updateLobbyUI() {
   const count = players.size;
   setBadge(`방장 대기실 (${count}/${MAX_PLAYERS}명 접속)`);
   const btn = document.getElementById('startBtn');
-  btn.innerText = `레이스 시작 (${count}/${MAX_PLAYERS}명)`;
+  btn.innerText = `시작 (${count}/${MAX_PLAYERS}명)`;
   btn.disabled = count < 2;
   updateLeaderboard();
 }
@@ -982,6 +1541,7 @@ function startRace() {
 
 function startSolo() {
   currentMapKey = document.getElementById('mapSelect').value;
+  myModelKey = document.getElementById('carSelect').value;
   beginRace(true);
 }
 
@@ -994,7 +1554,6 @@ function beginRace(solo) {
   document.getElementById('mapLabelBadge').innerText = MAPS[currentMapKey].title;
   buildMapGeometry(currentMapKey);
 
-  // 기존 차량 메시 정리 후 재구성
   Array.from(carMeshes.keys()).forEach(pid => {
     scene.remove(carMeshes.get(pid));
     carMeshes.delete(pid);
@@ -1004,18 +1563,19 @@ function beginRace(solo) {
   if (solo) {
     players.clear();
     mySlot = 0;
-    registerPlayer('solo-me', 0);
-    // AI 라이벌 3대 추가
+    registerPlayer('solo-me', 0, myModelKey);
+    const aiPool = Object.keys(CAR_MODELS).filter(k => k !== myModelKey);
     for (let s = 1; s < 4; s++) {
       const aiId = `ai-${s}`;
-      registerPlayer(aiId, s);
+      const mKey = aiPool[(s - 1) % aiPool.length];
+      registerPlayer(aiId, s, mKey);
       aiCars.push({
         peerId: aiId,
         slot: s,
         x: (s - 1.5) * 2.6,
         z: 0,
         angle: Math.PI,
-        speed: 32 + s * 2.2,
+        speed: 33 + s * 2.1,
         wpIndex: 1,
         lap: 1,
         spinTimer: 0,
@@ -1030,7 +1590,7 @@ function beginRace(solo) {
       p.lap = 1;
       p.progressScore = 0;
       p.finishedRank = null;
-      ensureCarMesh(p.peerId, p.color);
+      rebuildCarMesh(p.peerId, p.modelKey, p.short);
     });
   }
 
@@ -1099,7 +1659,7 @@ function useHeldItem() {
     sendItemEvent({ kind: 'BALLOON', x: bx, z: bz });
   } else if (item.id === 'SHOCK') {
     showToast('⚡ 전기 충격파 방출!');
-    triggerShockwave(myCar.x, myCar.z, meId);
+    triggerShockwave(myCar.x, myCar.z);
     sendItemEvent({ kind: 'SHOCK', x: myCar.x, z: myCar.z });
   }
 }
@@ -1149,7 +1709,7 @@ function spawnWaterHazard(x, z) {
   hazards.push({ x, z, mesh, ttl: 14.0 });
 }
 
-function triggerShockwave(sx, sz, ownerId) {
+function triggerShockwave(sx, sz) {
   if (isSolo) {
     aiCars.forEach(ai => {
       if (Math.hypot(ai.x - sx, ai.z - sz) < 28) ai.spinTimer = 1.6;
@@ -1160,6 +1720,7 @@ function triggerShockwave(sx, sz, ownerId) {
 // ================= 물리 주행 및 트랙 진행도 계산 =================
 function update(dt) {
   const cfg = MAPS[currentMapKey] || MAPS.HOOD;
+  const spec = CAR_MODELS[myModelKey] || CAR_MODELS.BANDIT;
   const meId = myPeerId || 'solo-me';
 
   if (myCar.turboTimer > 0) myCar.turboTimer -= dt;
@@ -1168,8 +1729,8 @@ function update(dt) {
     myCar.angle += 9.5 * dt;
     myCar.speed *= Math.pow(0.2, dt);
   } else {
-    const maxSpeed = myCar.turboTimer > 0 ? 64 : 44;
-    const accel = myCar.turboTimer > 0 ? 55 : 34;
+    const maxSpeed = myCar.turboTimer > 0 ? spec.maxSpeed * 1.42 : spec.maxSpeed;
+    const accel = myCar.turboTimer > 0 ? spec.accel * 1.55 : spec.accel;
 
     if (keys['ArrowUp']) myCar.speed += accel * dt;
     else if (keys['ArrowDown']) myCar.speed -= 42 * dt;
@@ -1177,17 +1738,19 @@ function update(dt) {
 
     myCar.speed = Math.max(-16, Math.min(maxSpeed, myCar.speed));
 
-    const steerDir = (keys['ArrowLeft'] ? 1 : 0) - (keys['ArrowRight'] ? 1 : 0);
+    // 키보드 좌/우 또는 왼쪽 원형 조그스틱 아날로그 입력 결합
+    const keySteer = (keys['ArrowLeft'] ? 1 : 0) - (keys['ArrowRight'] ? 1 : 0);
+    const steerInput = Math.abs(steerAnalog) > 0.06 ? steerAnalog : keySteer;
+
     if (Math.abs(myCar.speed) > 1.2) {
       const reverseFactor = myCar.speed >= 0 ? 1 : -1;
-      myCar.angle += steerDir * 2.55 * reverseFactor * dt;
+      myCar.angle += steerInput * spec.steerRate * reverseFactor * dt;
     }
   }
 
   myCar.x += Math.sin(myCar.angle) * myCar.speed * dt;
   myCar.z += Math.cos(myCar.angle) * myCar.speed * dt;
 
-  // 트랙 이탈 방지(연석 바운스) 및 웨이포인트/랩 판정
   let nearestIdx = 0;
   let minDist = Infinity;
   for (let i = 0; i < trackPoints.length; i++) {
@@ -1209,7 +1772,6 @@ function update(dt) {
     myCar.speed *= 0.86;
   }
 
-  // 랩(바퀴) 카운트 갱신
   const totalSamples = trackPoints.length;
   const prevIdx = myCar.wpIndex;
   if (prevIdx > totalSamples * 0.8 && nearestIdx < totalSamples * 0.2) {
@@ -1223,7 +1785,6 @@ function update(dt) {
   myCar.wpIndex = nearestIdx;
   myCar.progressScore = (myCar.lap - 1) * totalSamples + nearestIdx;
 
-  // 번개 픽업 획득 체크
   pickupMeshes.forEach(bolt => {
     bolt.rotation.y += 2.6 * dt;
     if (!bolt.userData.active) {
@@ -1246,7 +1807,6 @@ function update(dt) {
     }
   });
 
-  // 투사체(폭죽 미사일) 이동 및 피격 판정
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const pr = projectiles[i];
     pr.ttl -= dt;
@@ -1273,7 +1833,6 @@ function update(dt) {
     }
   }
 
-  // 물풍선 함정 판정
   for (let i = hazards.length - 1; i >= 0; i--) {
     const hz = hazards[i];
     hz.ttl -= dt;
@@ -1288,7 +1847,6 @@ function update(dt) {
     }
   }
 
-  // 혼자 연습 모드 AI 3대 주행
   if (isSolo) {
     aiCars.forEach(ai => {
       if (ai.spinTimer > 0) {
@@ -1324,7 +1882,6 @@ function update(dt) {
     });
   }
 
-  // 내 상태 동기화
   const myObj = players.get(meId);
   if (myObj) {
     myObj.x = myCar.x;
@@ -1348,7 +1905,6 @@ function update(dt) {
     else if (hostConn && hostConn.open) hostConn.send(posMsg);
   }
 
-  // 완주 판정 (3 LAPS 통과)
   if (!myCar.finished && myCar.lap > TOTAL_LAPS) {
     myCar.finished = true;
     const elapsed = performance.now() - raceStartTime;
@@ -1360,24 +1916,15 @@ function update(dt) {
     }
   }
 
-  // 모든 차량 메시 위치 및 추격 카메라 업데이트
   players.forEach((p, pid) => {
-    const mesh = ensureCarMesh(pid, p.color);
+    let mesh = carMeshes.get(pid);
+    if (!mesh) mesh = rebuildCarMesh(pid, p.modelKey, p.short);
     mesh.position.set(p.x, 0.05, p.z);
     mesh.rotation.y = p.angle + Math.PI;
   });
 
-  const camDist = myCar.turboTimer > 0 ? 11.2 : 9.4;
-  const camHeight = 4.3;
-  const targetCamX = myCar.x - Math.sin(myCar.angle) * camDist;
-  const targetCamZ = myCar.z - Math.cos(myCar.angle) * camDist;
-  camera.position.lerp(new THREE.Vector3(targetCamX, camHeight, targetCamZ), 0.16);
-  camera.lookAt(
-    myCar.x + Math.sin(myCar.angle) * 6,
-    1.1,
-    myCar.z + Math.cos(myCar.angle) * 6
-  );
-
+  updateCameraPosition();
+  drawMinimap();
   updateLeaderboard();
 }
 
@@ -1450,15 +1997,17 @@ function updateLeaderboard() {
   wrap.innerHTML = list.map((p, idx) => {
     const rank = idx + 1;
     const isMe = p.peerId === meId;
+    const isWatched = (cameraMode === 'SPECTATE' && watchedPeerId === p.peerId);
     const pct = p.finishedRank ? 100 : Math.min(100, Math.round((p.progressScore / maxScore) * 100));
+    const clickAttr = isMe ? `onclick="setCameraMode('CHASE')"` : `onclick="setCameraMode('SPECTATE', '${p.peerId}')"`;
     return `
-      <div class="progress-row ${isMe ? 'is-me' : ''}">
+      <div class="progress-row ${isMe ? 'is-me' : ''} ${isWatched ? 'is-watched' : ''}" ${clickAttr}>
         <div class="progress-label">
           <span>
             <i class="rank-tag ${rank === 1 ? 'rank-1' : ''}">${rank}위</i>
-            <span style="color:${p.hex};">■</span> ${p.name}${isMe ? ' (나)' : ''}
+            <span style="color:${p.hex};">■</span> ${p.name}${isMe ? ' (나)' : (isWatched ? ' 🎥' : '')}
           </span>
-          <span>LAP ${p.lap}/${TOTAL_LAPS} (${pct}%)</span>
+          <span>LAP ${p.lap}/${TOTAL_LAPS}</span>
         </div>
         <div class="bar-bg">
           <div class="bar-fill" style="width:${pct}%; background:${p.hex};"></div>
@@ -1491,20 +2040,25 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
   }
   if (e.key === ' ' && !e.repeat) useHeldItem();
+  if ((e.key === 'c' || e.key === 'C') && !e.repeat) cycleCameraShortcut();
   keys[e.key] = true;
 });
 document.addEventListener('keyup', e => { keys[e.key] = false; });
 
-window.addEventListener('resize', () => {
+function resizeRenderer() {
+  if (!viewport.clientWidth || !viewport.clientHeight) return;
   camera.aspect = viewport.clientWidth / viewport.clientHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(viewport.clientWidth, viewport.clientHeight);
-});
+}
+window.addEventListener('resize', resizeRenderer);
+window.addEventListener('orientationchange', () => setTimeout(resizeRenderer, 150));
 
 buildMapGeometry('HOOD');
 initPeer();
-camera.position.set(0, 6, 12);
-camera.lookAt(0, 1, -10);
+updateViewButtons();
+camera.position.set(0, 6.2, 12);
+camera.lookAt(0, 1, -8);
 renderer.render(scene, camera);
 </script>
 </body>
