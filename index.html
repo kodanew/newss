@@ -3,29 +3,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>TETRIS BATTLE | 1:1 실시간 대결</title>
+<title>DESK BATTLE | 1:1 문서 처리 실시간 대결</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   :root {
     --navy: #0f1c36;
     --navy-light: #1e325c;
-    --bg: #f4f6f9;
+    --bg: #eef2f6;
     --white: #ffffff;
-    --border: #d0d7de;
-    --text: #111827;
+    --border: #cbd5e1;
+    --text: #0f172a;
     --accent: #2563eb;
     --danger: #dc2626;
+    --urgent-bg: #fef2f2;
+    --desk-top: #cbd5e1;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
     background: var(--bg);
     color: var(--text);
+    min-height: 100vh;
     display: flex;
     flex-direction: column;
     align-items: center;
-    min-height: 100vh;
   }
+
+  /* 상단 헤더 */
   header {
     width: 100%;
     background: var(--navy);
@@ -36,660 +40,693 @@
     align-items: center;
     border-bottom: 3px solid var(--accent);
   }
-  header h1 { font-size: 18px; letter-spacing: 1px; font-weight: 800; }
-  .status-badge {
+  header h1 { font-size: 17px; font-weight: 800; letter-spacing: 0.5px; }
+  .badge {
     font-size: 12px;
     padding: 4px 10px;
     background: var(--navy-light);
-    border: 1px solid rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.25);
   }
 
-  /* 로비 / 초대 패널 */
-  .lobby-bar {
+  /* 연결 로비 바 */
+  .lobby {
     width: 100%;
-    max-width: 760px;
+    max-width: 1040px;
     background: var(--white);
     border: 1px solid var(--border);
     border-top: none;
-    padding: 12px 16px;
+    padding: 10px 16px;
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    align-items: center;
     justify-content: space-between;
+    align-items: center;
   }
-  .invite-box { display: flex; gap: 6px; flex: 1; min-width: 240px; }
-  .invite-box input {
+  .invite-group { display: flex; gap: 6px; flex: 1; min-width: 260px; }
+  .invite-group input {
     flex: 1;
     padding: 8px 10px;
     border: 1px solid var(--border);
-    background: #f9fafb;
+    background: #f8fafc;
     font-size: 12px;
-    color: #374151;
   }
   button {
     padding: 8px 14px;
     border: 1px solid var(--navy);
     background: var(--navy);
     color: var(--white);
-    font-weight: 700;
     font-size: 13px;
+    font-weight: 700;
     cursor: pointer;
   }
   button:hover { background: var(--navy-light); }
-  button:disabled { background: #9ca3af; border-color: #9ca3af; cursor: not-allowed; }
-  button.btn-accent { background: var(--accent); border-color: var(--accent); }
-  button.btn-outline { background: var(--white); color: var(--navy); }
+  button:disabled { background: #94a3b8; border-color: #94a3b8; cursor: not-allowed; }
+  .btn-accent { background: var(--accent); border-color: var(--accent); }
+  .btn-danger { background: var(--danger); border-color: var(--danger); }
+  .btn-outline { background: var(--white); color: var(--navy); }
 
-  /* 게임 메인 보드 */
-  .arena {
-    display: flex;
-    gap: 16px;
-    padding: 16px;
-    max-width: 760px;
+  /* 1:1 대결 메인 영역 */
+  .battlefield {
     width: 100%;
-    justify-content: center;
-    align-items: flex-start;
+    max-width: 1040px;
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1.35fr 0.65fr;
+    gap: 14px;
+    align-items: start;
   }
-  .player-panel {
+
+  /* 내 책상 + 오른쪽 문서 적재함 */
+  .my-station {
     background: var(--white);
     border: 1px solid var(--border);
+    padding: 14px;
+  }
+  .station-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 2px solid var(--navy);
+  }
+  .station-title { font-size: 14px; font-weight: 800; color: var(--navy); }
+  .stats-row { display: flex; gap: 12px; font-size: 13px; font-weight: 700; }
+  .stats-row span strong { color: var(--accent); }
+
+  .workspace-split {
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 12px;
+  }
+
+  /* 컴퓨터 모니터 */
+  .monitor-frame {
+    background: var(--navy);
+    border: 3px solid #1e293b;
+    padding: 10px;
+    color: var(--white);
+  }
+  .monitor-bar {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #93c5fd;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.15);
+  }
+  .active-doc-card {
+    background: var(--white);
+    color: var(--text);
+    border: 2px solid var(--accent);
     padding: 12px;
+    min-height: 150px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .active-doc-card.urgent {
+    border-color: var(--danger);
+    background: var(--urgent-bg);
+  }
+  .doc-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 6px;
+    background: var(--navy);
+    color: var(--white);
+    margin-bottom: 6px;
+  }
+  .urgent .doc-tag { background: var(--danger); }
+  .doc-title { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+  .doc-cmd { font-size: 12px; color: #475569; margin-bottom: 8px; }
+  .key-badge {
+    display: inline-block;
+    background: var(--navy);
+    color: #fff;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  /* 책상 하단 키보드/처리 버튼 */
+  .desk-surface {
+    background: var(--desk-top);
+    border: 1px solid #94a3b8;
+    border-top: 4px solid var(--navy);
+    padding: 10px;
+    margin-top: 10px;
+  }
+  .action-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .action-btn {
+    padding: 12px 8px;
+    font-size: 13px;
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: 3px;
   }
-  .panel-title {
-    width: 100%;
+  .action-btn small { font-size: 10px; opacity: 0.85; }
+
+  .attack-bar-wrap {
+    margin-top: 10px;
+    background: #e2e8f0;
+    border: 1px solid #94a3b8;
+    height: 14px;
+    position: relative;
+  }
+  .attack-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--danger);
+    transition: width 0.2s;
+  }
+  .attack-bar-label {
+    font-size: 11px;
+    font-weight: 700;
+    margin-top: 4px;
     display: flex;
     justify-content: space-between;
-    font-size: 13px;
-    font-weight: 800;
-    color: var(--navy);
-    padding-bottom: 8px;
-    margin-bottom: 8px;
-    border-bottom: 2px solid var(--navy);
   }
-  .board-wrap { display: flex; gap: 10px; }
-  canvas {
-    background: #0a1120;
+
+  /* 오른쪽 문서 적재함 */
+  .stack-panel {
     border: 2px solid var(--navy);
-    display: block;
-  }
-  .side-info {
+    background: #f8fafc;
+    padding: 10px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    width: 76px;
+    justify-content: space-between;
+    min-height: 335px;
   }
-  .info-box {
-    border: 1px solid var(--border);
-    background: #f8fafc;
-    padding: 6px;
-    text-align: center;
-  }
-  .info-label { font-size: 10px; font-weight: 700; color: #64748b; margin-bottom: 4px; }
-  .info-val { font-size: 15px; font-weight: 800; color: var(--navy); }
-  #garbage-alert {
-    color: var(--danger);
-    font-weight: 900;
-    font-size: 13px;
-  }
-
-  /* 오버레이 메시지 */
-  .overlay-msg {
-    position: fixed;
-    top: 50%; left: 50%;
-    transform: translate(-50%, -50%);
-    background: rgba(15, 28, 54, 0.95);
-    color: var(--white);
-    padding: 24px 36px;
-    border: 2px solid var(--accent);
-    text-align: center;
-    z-index: 100;
-    display: none;
-  }
-  .overlay-msg h2 { font-size: 26px; margin-bottom: 8px; }
-  .overlay-msg p { font-size: 14px; color: #cbd5e1; margin-bottom: 16px; }
-
-  /* 모바일 컨트롤러 */
-  .mobile-controls {
-    display: none;
-    width: 100%;
-    max-width: 420px;
-    padding: 8px 16px 20px;
-    gap: 8px;
-    grid-template-columns: repeat(4, 1fr);
-  }
-  .mobile-controls button {
-    padding: 14px 0;
-    font-size: 15px;
-    background: var(--navy);
-  }
-  .mobile-controls .span-2 { grid-column: span 2; }
-
-  .guide-footer {
+  .stack-header {
     font-size: 12px;
-    color: #64748b;
-    margin-bottom: 16px;
+    font-weight: 800;
+    color: var(--navy);
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .stack-list {
+    flex: 1;
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-start;
+    gap: 5px;
+    padding: 8px 0;
+  }
+  .doc-chip {
+    padding: 6px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--white);
+    border-left: 4px solid var(--accent);
+    border-top: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+  }
+  .doc-chip.urgent-chip {
+    background: var(--urgent-bg);
+    border-left-color: var(--danger);
+    color: var(--danger);
+  }
+  .stack-limit {
+    font-size: 11px;
+    font-weight: 700;
     text-align: center;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+    color: #475569;
   }
 
-  @media (max-width: 680px) {
-    .arena { flex-direction: row; gap: 8px; padding: 10px; }
-    #myBoard { width: 170px; height: 340px; }
-    #oppBoard { width: 110px; height: 220px; }
-    .side-info { width: 62px; }
-    .mobile-controls { display: grid; }
-    .guide-footer { display: none; }
+  /* 상대 현황 패널 */
+  .rival-panel {
+    background: var(--white);
+    border: 1px solid var(--border);
+    padding: 14px;
+  }
+  .rival-meter {
+    margin: 12px 0;
+    background: #f1f5f9;
+    border: 1px solid var(--border);
+    padding: 10px;
+  }
+  .meter-track {
+    width: 100%;
+    height: 18px;
+    background: #e2e8f0;
+    border: 1px solid #94a3b8;
+    margin: 6px 0;
+  }
+  .meter-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--navy);
+    transition: width 0.25s;
+  }
+  .meter-fill.danger { background: var(--danger); }
+  .log-box {
+    margin-top: 10px;
+    border: 1px solid var(--border);
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 10px;
+    font-size: 11px;
+    height: 140px;
+    overflow-y: auto;
+    line-height: 1.5;
+  }
+
+  /* 결과 모달 */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 28, 54, 0.85);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 50;
+  }
+  .modal-card {
+    background: var(--white);
+    border: 3px solid var(--navy);
+    padding: 24px 32px;
+    text-align: center;
+    max-width: 380px;
+    width: 90%;
+  }
+  .modal-card h2 { font-size: 24px; margin-bottom: 8px; }
+  .modal-card p { font-size: 13px; color: #475569; margin-bottom: 18px; }
+
+  @media (max-width: 820px) {
+    .battlefield { grid-template-columns: 1fr; }
+    .workspace-split { grid-template-columns: 1fr; }
+    .stack-panel { min-height: 180px; }
   }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>TETRIS 1:1 BATTLE</h1>
-  <div class="status-badge" id="connStatus">초기화 중...</div>
+  <h1>DESK BATTLE · 1:1 문서 처리 실시간 대결</h1>
+  <div class="badge" id="statusBadge">연결 대기 중</div>
 </header>
 
-<div class="lobby-bar">
-  <div class="invite-box">
-    <input type="text" id="inviteUrl" readonly value="초대 링크 생성 중...">
+<div class="lobby">
+  <div class="invite-group">
+    <input type="text" id="inviteInput" readonly value="초대 링크 생성 중...">
     <button class="btn-outline" id="copyBtn" onclick="copyInvite()" disabled>링크 복사</button>
   </div>
   <div style="display:flex; gap:6px;">
-    <button class="btn-accent" id="startBtn" onclick="requestStart()" disabled>대결 시작</button>
-    <button class="btn-outline" id="soloBtn" onclick="startSolo()">혼자 연습</button>
+    <button class="btn-accent" id="startBtn" onclick="startMatch()" disabled>대결 시작</button>
+    <button class="btn-outline" onclick="startSolo()">혼자 연습</button>
   </div>
 </div>
 
-<div class="arena">
-  <!-- 내 보드 -->
-  <div class="player-panel">
-    <div class="panel-title">
-      <span>MY BOARD (나)</span>
-      <span id="myLines">0 LINES</span>
+<div class="battlefield">
+  <!-- 내 책상 & 오른쪽 적재함 -->
+  <div class="my-station">
+    <div class="station-top">
+      <div class="station-title">내 책상 (MY DESK)</div>
+      <div class="stats-row">
+        <span>처리: <strong id="myCleared">0</strong>건</span>
+        <span>점수: <strong id="myScore">0</strong></span>
+        <span>콤보: <strong id="myCombo">0</strong></span>
+      </div>
     </div>
-    <div class="board-wrap">
-      <canvas id="myBoard" width="220" height="440"></canvas>
-      <div class="side-info">
-        <div class="info-box">
-          <div class="info-label">NEXT</div>
-          <canvas id="nextCanvas" width="60" height="60" style="margin:0 auto; border:1px solid #cbd5e1;"></canvas>
+
+    <div class="workspace-split">
+      <!-- 컴퓨터 모니터 & 책상 조작 -->
+      <div>
+        <div class="monitor-frame">
+          <div class="monitor-bar">
+            <span>WORKSTATION MONITOR</span>
+            <span id="bossTimer">상사 지시까지 3.0s</span>
+          </div>
+          <div class="active-doc-card" id="activeDocCard">
+            <div>
+              <div class="doc-tag" id="docTag">대기 중</div>
+              <div class="doc-title" id="docTitle">[대결 시작]을 눌러 업무를 시작하세요</div>
+              <div class="doc-cmd" id="docCmd">오른쪽 서류함에 문서가 쌓이기 전에 처리하세요.</div>
+            </div>
+            <div>
+              <span class="key-badge" id="docKeyGuide">단축키: [1] 기안 / [2] 검토 / [3] 결재</span>
+            </div>
+          </div>
         </div>
-        <div class="info-box">
-          <div class="info-label">SCORE</div>
-          <div class="info-val" id="myScore">0</div>
+
+        <div class="desk-surface">
+          <div class="action-grid">
+            <button class="action-btn" onclick="handleAction('DRAFT')">
+              <span>기안 작성</span>
+              <small>단축키 [1] 또는 [A]</small>
+            </button>
+            <button class="action-btn" onclick="handleAction('REVIEW')">
+              <span>법령·내용 검토</span>
+              <small>단축키 [2] 또는 [S]</small>
+            </button>
+            <button class="action-btn" onclick="handleAction('APPROVE')">
+              <span>최종 결재·발송</span>
+              <small>단축키 [3] 또는 [D]</small>
+            </button>
+          </div>
+
+          <div class="attack-bar-label">
+            <span>긴급 문서 투척 게이지 (100% 시 상대에게 2건 발송)</span>
+            <span id="atkPctText">0%</span>
+          </div>
+          <div class="attack-bar-wrap">
+            <div class="attack-bar-fill" id="atkBarFill"></div>
+          </div>
         </div>
-        <div class="info-box">
-          <div class="info-label">대기 공격</div>
-          <div id="garbage-alert">0 줄</div>
+      </div>
+
+      <!-- 오른쪽 문서 적재함 -->
+      <div class="stack-panel">
+        <div class="stack-header">
+          <span>오른쪽 서류함</span>
+          <span id="stackCountText">0 / 10</span>
         </div>
+        <div class="stack-list" id="docStackList"></div>
+        <div class="stack-limit">10건 도달 시 결재 지연 패배</div>
       </div>
     </div>
   </div>
 
-  <!-- 상대 보드 -->
-  <div class="player-panel">
-    <div class="panel-title">
-      <span>RIVAL (상대)</span>
-      <span id="oppLines">0 LINES</span>
+  <!-- 상대 현황 & 중계 로그 -->
+  <div class="rival-panel">
+    <div class="station-title" style="padding-bottom:10px; border-bottom:2px solid var(--navy);">
+      상대 사무실 (RIVAL DESK)
     </div>
-    <div class="board-wrap">
-      <canvas id="oppBoard" width="150" height="300"></canvas>
+
+    <div class="rival-meter">
+      <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700;">
+        <span>상대 오른쪽 서류 적재량</span>
+        <span id="rivalStackText">0 / 10건</span>
+      </div>
+      <div class="meter-track">
+        <div class="meter-fill" id="rivalMeterFill"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:12px; margin-top:6px;">
+        <span>상대 처리: <strong id="rivalCleared">0</strong>건</span>
+        <span>상대 점수: <strong id="rivalScore">0</strong></span>
+      </div>
     </div>
-    <div class="info-box" style="width:100%; margin-top:8px;">
-      <div class="info-label">RIVAL SCORE</div>
-      <div class="info-val" id="oppScore">0</div>
-    </div>
+
+    <div style="font-size:12px; font-weight:800; color:var(--navy); margin-bottom:4px;">실시간 업무 중계</div>
+    <div class="log-box" id="logBox"></div>
   </div>
 </div>
 
-<div class="mobile-controls">
-  <button onclick="mobileAct('left')">◀ 좌</button>
-  <button onclick="mobileAct('right')">우 ▶</button>
-  <button onclick="mobileAct('rotate')">↻ 회전</button>
-  <button onclick="mobileAct('down')">▼ 내림</button>
-  <button class="span-2 btn-accent" onclick="mobileAct('drop')">⤓ 하드드롭</button>
-  <button class="span-2 btn-outline" onclick="requestStart()">대결 시작 / 재시작</button>
-</div>
-
-<div class="guide-footer">
-  조작키: ← → 이동 | ↑ 회전 | ↓ 소프트드롭 | Space 하드드롭 (2줄 이상 동시 제거 시 상대에게 방해 줄 공격)
-</div>
-
-<div class="overlay-msg" id="overlayMsg">
-  <h2 id="overlayTitle">VICTORY!</h2>
-  <p id="overlayDesc">상대방의 블록이 천장에 닿았습니다.</p>
-  <button class="btn-accent" onclick="requestStart()">다시 대결하기</button>
+<div class="modal-backdrop" id="resultModal">
+  <div class="modal-card">
+    <h2 id="resTitle">승리</h2>
+    <p id="resDesc">상대방 서류함이 가득 찼습니다.</p>
+    <button class="btn-accent" onclick="startMatch()">한 판 더 대결</button>
+  </div>
 </div>
 
 <script>
-const COLS = 10, ROWS = 20;
-const COLORS = [
-  null,
-  '#06b6d4', // I
-  '#2563eb', // J
-  '#f97316', // L
-  '#eab308', // O
-  '#22c55e', // S
-  '#a855f7', // T
-  '#ef4444', // Z
-  '#64748b'  // Garbage (방해블록)
+const MAX_STACK = 10;
+const DOC_TEMPLATES = [
+  { title: '주간 업무보고서 기안', action: 'DRAFT', label: '기안 작성 [1/A]', urgent: false },
+  { title: '협약서(MOU) 조항 검토', action: 'REVIEW', label: '법령·내용 검토 [2/S]', urgent: false },
+  { title: '예산 집행 품의서 결재', action: 'APPROVE', label: '최종 결재·발송 [3/D]', urgent: false },
+  { title: '인허가 요건 사전 확인', action: 'REVIEW', label: '법령·내용 검토 [2/S]', urgent: false },
+  { title: '사업계획서 초안 작성', action: 'DRAFT', label: '기안 작성 [1/A]', urgent: false }
 ];
 
-const SHAPES = [
-  [],
-  [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
-  [[2,0,0],[2,2,2],[0,0,0]],
-  [[0,0,3],[3,3,3],[0,0,0]],
-  [[4,4],[4,4]],
-  [[0,5,5],[5,5,0],[0,0,0]],
-  [[0,6,0],[6,6,6],[0,0,0]],
-  [[7,7,0],[0,7,7],[0,0,0]]
-];
-
-// 캔버스 설정
-const myCanvas = document.getElementById('myBoard');
-const myCtx = myCanvas.getContext('2d');
-const oppCanvas = document.getElementById('oppBoard');
-const oppCtx = oppCanvas.getContext('2d');
-const nextCanvas = document.getElementById('nextCanvas');
-const nextCtx = nextCanvas.getContext('2d');
-
-let board = createMatrix(COLS, ROWS);
-let oppBoard = createMatrix(COLS, ROWS);
-let player = { pos: {x:0, y:0}, matrix: null, next: null, score: 0, lines: 0 };
-let pendingGarbage = 0;
+let docStack = [];
 let isPlaying = false;
 let isSolo = false;
-let dropCounter = 0, dropInterval = 800, lastTime = 0;
+let score = 0, cleared = 0, combo = 0, attackGauge = 0;
+let bossIntervalMs = 2400;
+let bossElapsed = 0;
+let lastFrame = 0;
 
-// PeerJS P2P 통신 설정
-let peer = null, conn = null, isHost = false;
-const urlParams = new URLSearchParams(window.location.search);
-const targetRoomId = urlParams.get('room');
+// PeerJS P2P
+let peer = null, conn = null;
+const roomParam = new URLSearchParams(window.location.search).get('room');
 
 function initPeer() {
-  const shortId = 'kbattle-' + Math.random().toString(36).substring(2, 8);
-  peer = targetRoomId ? new Peer() : new Peer(shortId);
+  const hostId = 'desk-' + Math.random().toString(36).substring(2, 8);
+  peer = roomParam ? new Peer() : new Peer(hostId);
 
   peer.on('open', (id) => {
-    if (!targetRoomId) {
-      isHost = true;
-      const shareLink = `${window.location.origin}${window.location.pathname}?room=${id}`;
-      document.getElementById('inviteUrl').value = shareLink;
+    if (!roomParam) {
+      const url = `${window.location.origin}${window.location.pathname}?room=${id}`;
+      document.getElementById('inviteInput').value = url;
       document.getElementById('copyBtn').disabled = false;
-      setStatus('상대방 접속 대기 중 (링크 공유)');
+      setBadge('상대 초대 링크 대기 중');
     } else {
-      isHost = false;
-      document.getElementById('inviteUrl').value = '초대받은 방에 연결 중...';
-      setStatus('방장에게 연결 중...');
-      conn = peer.connect(targetRoomId);
-      setupConnection();
+      document.getElementById('inviteInput').value = '초대 링크로 연결 중...';
+      setBadge('상대 연결 중');
+      conn = peer.connect(roomParam);
+      bindConn();
     }
   });
 
-  peer.on('connection', (incomingConn) => {
-    if (conn && conn.open) { incomingConn.close(); return; }
-    conn = incomingConn;
-    setupConnection();
+  peer.on('connection', (c) => {
+    if (conn && conn.open) { c.close(); return; }
+    conn = c;
+    bindConn();
   });
 
-  peer.on('error', (err) => {
-    setStatus('연결 오류: 새로고침 후 재시도하세요');
-    console.error(err);
-  });
+  peer.on('error', () => setBadge('연결 오류 - 새로고침 권장'));
 }
 
-function setupConnection() {
+function bindConn() {
   conn.on('open', () => {
-    setStatus('상대방 연결 완료! [대결 시작]을 누르세요');
+    setBadge('1:1 대결 연결 완료');
     document.getElementById('startBtn').disabled = false;
-    document.getElementById('inviteUrl').value = '1:1 매칭 완료';
+    document.getElementById('inviteInput').value = '상대방과 연결됨';
+    addLog('상대방과 연결되었습니다. [대결 시작]을 누르세요.');
   });
 
-  conn.on('data', (data) => {
-    if (data.type === 'START') {
-      startGame(false);
-    } else if (data.type === 'SYNC') {
-      oppBoard = data.board;
-      document.getElementById('oppScore').innerText = data.score;
-      document.getElementById('oppLines').innerText = data.lines + ' LINES';
-      drawBoard(oppCtx, oppBoard, oppCanvas.width / COLS);
-    } else if (data.type === 'ATTACK') {
-      pendingGarbage += data.lines;
-      updateGarbageUI();
-    } else if (data.type === 'GAMEOVER') {
-      endGame(true);
+  conn.on('data', (msg) => {
+    if (msg.type === 'START') {
+      beginGame(false);
+    } else if (msg.type === 'STATUS') {
+      updateRivalUI(msg.stack, msg.cleared, msg.score);
+    } else if (msg.type === 'URGENT_ATTACK') {
+      pushDocs(msg.count, true);
+      addLog(`상대가 긴급 문서 ${msg.count}건을 투척했습니다!`);
+    } else if (msg.type === 'WIN_NOTIFY') {
+      finishGame(true, '상대방 오른쪽 서류함이 10건을 초과했습니다.');
     }
   });
 
   conn.on('close', () => {
-    setStatus('상대방과 연결이 끊어졌습니다');
+    setBadge('상대 연결 종료');
     document.getElementById('startBtn').disabled = true;
     isPlaying = false;
   });
 }
 
-function setStatus(msg) { document.getElementById('connStatus').innerText = msg; }
+function setBadge(txt) { document.getElementById('statusBadge').innerText = txt; }
 
 function copyInvite() {
-  const input = document.getElementById('inviteUrl');
-  input.select();
-  navigator.clipboard.writeText(input.value);
+  const el = document.getElementById('inviteInput');
+  el.select();
+  navigator.clipboard.writeText(el.value);
   const btn = document.getElementById('copyBtn');
-  btn.innerText = '복사 완료!';
+  btn.innerText = '복사됨';
   setTimeout(() => btn.innerText = '링크 복사', 1500);
 }
 
-function requestStart() {
+function startMatch() {
   if (conn && conn.open) {
     conn.send({ type: 'START' });
-    startGame(false);
+    beginGame(false);
   } else {
     startSolo();
   }
 }
 
 function startSolo() {
-  startGame(true);
+  beginGame(true);
 }
 
-function startGame(soloMode) {
-  isSolo = soloMode;
+function beginGame(solo) {
+  isSolo = solo;
   isPlaying = true;
-  document.getElementById('overlayMsg').style.display = 'none';
-  board = createMatrix(COLS, ROWS);
-  oppBoard = createMatrix(COLS, ROWS);
-  player.score = 0;
-  player.lines = 0;
-  player.next = randomPiece();
-  pendingGarbage = 0;
-  dropInterval = 800;
-  updateScoreUI();
-  updateGarbageUI();
-  resetPlayer();
-  lastTime = performance.now();
-  requestAnimationFrame(update);
-  if (!isSolo) syncState();
+  docStack = [];
+  score = 0; cleared = 0; combo = 0; attackGauge = 0;
+  bossIntervalMs = 2400;
+  bossElapsed = 0;
+  document.getElementById('resultModal').style.display = 'none';
+  document.getElementById('logBox').innerHTML = '';
+
+  // 초기 문서 3건 배치
+  pushDocs(3, false);
+  refreshUI();
+  sendStatus();
+  addLog(solo ? '혼자 연습 모드를 시작합니다.' : '1:1 실시간 대결 시작!');
+  lastFrame = performance.now();
+  requestAnimationFrame(loop);
 }
 
-function endGame(didIWin) {
-  isPlaying = false;
-  const overlay = document.getElementById('overlayMsg');
-  const title = document.getElementById('overlayTitle');
-  const desc = document.getElementById('overlayDesc');
-  overlay.style.display = 'block';
-
-  if (isSolo) {
-    title.innerText = 'GAME OVER';
-    title.style.color = '#f87171';
-    desc.innerText = `최종 점수: ${player.score}점 (${player.lines}줄 제거)`;
-  } else if (didIWin) {
-    title.innerText = 'VICTORY! 승리';
-    title.style.color = '#60a5fa';
-    desc.innerText = '상대방의 블록이 천장에 닿았습니다!';
-  } else {
-    title.innerText = 'DEFEAT... 패배';
-    title.style.color = '#f87171';
-    desc.innerText = '블록이 천장에 닿았습니다.';
-  }
-}
-
-// 테트리스 코어 로직
-function createMatrix(w, h) {
-  return Array.from({ length: h }, () => Array(w).fill(0));
-}
-
-function randomPiece() {
-  const id = Math.floor(Math.random() * 7) + 1;
-  return SHAPES[id].map(row => [...row]);
-}
-
-function resetPlayer() {
-  // 대기 중인 방해 줄이 있으면 새 블록 생성 전 하단에 추가
-  if (pendingGarbage > 0) {
-    applyGarbage(pendingGarbage);
-    pendingGarbage = 0;
-    updateGarbageUI();
-  }
-
-  player.matrix = player.next;
-  player.next = randomPiece();
-  player.pos.y = 0;
-  player.pos.x = Math.floor(COLS / 2) - Math.floor(player.matrix[0].length / 2);
-  drawNext();
-
-  if (collide(board, player)) {
-    if (!isSolo && conn && conn.open) conn.send({ type: 'GAMEOVER' });
-    endGame(false);
-  }
-}
-
-function applyGarbage(count) {
-  const hole = Math.floor(Math.random() * COLS);
+function pushDocs(count, isUrgent) {
   for (let i = 0; i < count; i++) {
-    board.shift();
-    const row = Array(COLS).fill(8);
-    row[hole] = 0;
-    board.push(row);
-  }
-}
-
-function collide(arena, p) {
-  const [m, o] = [p.matrix, p.pos];
-  for (let y = 0; y < m.length; ++y) {
-    for (let x = 0; x < m[y].length; ++x) {
-      if (m[y][x] !== 0 && (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
-function merge(arena, p) {
-  p.matrix.forEach((row, y) => {
-    row.forEach((val, x) => {
-      if (val !== 0) arena[y + p.pos.y][x + p.pos.x] = val;
-    });
-  });
-}
-
-function rotate(matrix) {
-  for (let y = 0; y < matrix.length; ++y) {
-    for (let x = 0; x < y; ++x) {
-      [matrix[x][y], matrix[y][x]] = [matrix[y][x], matrix[x][y]];
-    }
-  }
-  matrix.forEach(row => row.reverse());
-}
-
-function playerRotate() {
-  const pos = player.pos.x;
-  let offset = 1;
-  rotate(player.matrix);
-  while (collide(board, player)) {
-    player.pos.x += offset;
-    offset = -(offset + (offset > 0 ? 1 : -1));
-    if (offset > player.matrix[0].length) {
-      rotate(player.matrix); rotate(player.matrix); rotate(player.matrix);
-      player.pos.x = pos;
+    if (docStack.length >= MAX_STACK) {
+      if (!isSolo && conn && conn.open) conn.send({ type: 'WIN_NOTIFY' });
+      finishGame(false, '오른쪽 서류함에 문서가 10건 쌓여 결재가 지연되었습니다.');
       return;
     }
+    const base = DOC_TEMPLATES[Math.floor(Math.random() * DOC_TEMPLATES.length)];
+    docStack.push({
+      title: isUrgent ? `[긴급] ${base.title}` : base.title,
+      action: base.action,
+      label: base.label,
+      urgent: isUrgent
+    });
   }
+  refreshUI();
+  sendStatus();
 }
 
-function playerDrop() {
-  player.pos.y++;
-  if (collide(board, player)) {
-    player.pos.y--;
-    merge(board, player);
-    sweepLines();
-    resetPlayer();
-    if (!isSolo) syncState();
-  }
-  dropCounter = 0;
-}
+function handleAction(actionType) {
+  if (!isPlaying || docStack.length === 0) return;
 
-function hardDrop() {
-  while (!collide(board, player)) {
-    player.pos.y++;
-  }
-  player.pos.y--;
-  merge(board, player);
-  sweepLines();
-  resetPlayer();
-  if (!isSolo) syncState();
-  dropCounter = 0;
-}
+  // 가장 최근(상단) 문서 확인
+  const topDoc = docStack[docStack.length - 1];
+  if (topDoc.action === actionType) {
+    docStack.pop();
+    cleared += 1;
+    combo += 1;
+    const gained = (topDoc.urgent ? 200 : 100) + combo * 15;
+    score += gained;
+    bossIntervalMs = Math.max(950, 2400 - cleared * 25);
 
-function sweepLines() {
-  let cleared = 0;
-  outer: for (let y = board.length - 1; y >= 0; --y) {
-    for (let x = 0; x < board[y].length; ++x) {
-      if (board[y][x] === 0) continue outer;
+    // 공격 게이지 충전 (일반 25%, 긴급 문서 처리 시 40%)
+    attackGauge += topDoc.urgent ? 40 : 25;
+    if (attackGauge >= 100) {
+      attackGauge -= 100;
+      const sendCount = combo >= 5 ? 3 : 2;
+      if (!isSolo && conn && conn.open) {
+        conn.send({ type: 'URGENT_ATTACK', count: sendCount });
+      }
+      addLog(`상대 오른쪽 서류함에 긴급 문서 ${sendCount}건을 보냈습니다!`);
     }
-    const row = board.splice(y, 1)[0].fill(0);
-    board.unshift(row);
-    ++y;
-    cleared++;
-  }
 
-  if (cleared > 0) {
-    const pts = [0, 100, 300, 500, 800];
-    player.score += pts[cleared] || 800;
-    player.lines += cleared;
-    dropInterval = Math.max(150, 800 - player.lines * 15);
-    updateScoreUI();
-
-    // 2줄 이상 제거 시 공격 전송 (2줄->1줄, 3줄->2줄, 4줄->4줄)
-    if (!isSolo && cleared >= 2 && conn && conn.open) {
-      const attackLines = cleared === 4 ? 4 : cleared - 1;
-      conn.send({ type: 'ATTACK', lines: attackLines });
-    }
+    refreshUI();
+    sendStatus();
+  } else {
+    // 오처리 시 콤보 초기화 및 페널티 문서 1건 추가
+    combo = 0;
+    attackGauge = Math.max(0, attackGauge - 15);
+    addLog('처리 단계가 맞지 않습니다! (콤보 초기화)');
+    pushDocs(1, false);
   }
 }
 
-function syncState() {
-  if (!conn || !conn.open) return;
-  // 현재 떨어지는 블록까지 합성된 스냅샷 전송
-  const snapshot = board.map(r => [...r]);
-  if (player.matrix) {
-    player.matrix.forEach((row, y) => {
-      row.forEach((val, x) => {
-        if (val !== 0 && snapshot[y + player.pos.y]) {
-          snapshot[y + player.pos.y][x + player.pos.x] = val;
-        }
-      });
-    });
-  }
-  conn.send({
-    type: 'SYNC',
-    board: snapshot,
-    score: player.score,
-    lines: player.lines
-  });
-}
-
-function updateScoreUI() {
-  document.getElementById('myScore').innerText = player.score;
-  document.getElementById('myLines').innerText = player.lines + ' LINES';
-}
-
-function updateGarbageUI() {
-  document.getElementById('garbage-alert').innerText = pendingGarbage + ' 줄';
-}
-
-// 렌더링
-function drawBoard(ctx, matrix, scale) {
-  ctx.fillStyle = '#0a1120';
-  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-
-  // 격자선
-  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
-  ctx.lineWidth = 1;
-  for (let x = 0; x <= COLS; x++) {
-    ctx.beginPath(); ctx.moveTo(x * scale, 0); ctx.lineTo(x * scale, ROWS * scale); ctx.stroke();
-  }
-  for (let y = 0; y <= ROWS; y++) {
-    ctx.beginPath(); ctx.moveTo(0, y * scale); ctx.lineTo(COLS * scale, y * scale); ctx.stroke();
-  }
-
-  matrix.forEach((row, y) => {
-    row.forEach((val, x) => {
-      if (val !== 0) {
-        ctx.fillStyle = COLORS[val];
-        ctx.fillRect(x * scale + 1, y * scale + 1, scale - 2, scale - 2);
-      }
-    });
-  });
-}
-
-function drawNext() {
-  nextCtx.fillStyle = '#0a1120';
-  nextCtx.fillRect(0, 0, 60, 60);
-  const scale = 14;
-  const ox = Math.floor((60 - player.next[0].length * scale) / 2);
-  const oy = Math.floor((60 - player.next.length * scale) / 2);
-  player.next.forEach((row, y) => {
-    row.forEach((val, x) => {
-      if (val !== 0) {
-        nextCtx.fillStyle = COLORS[val];
-        nextCtx.fillRect(ox + x * scale, oy + y * scale, scale - 1, scale - 1);
-      }
-    });
-  });
-}
-
-function update(time = 0) {
+function loop(now) {
   if (!isPlaying) return;
-  const delta = time - lastTime;
-  lastTime = time;
-  dropCounter += delta;
+  const dt = now - lastFrame;
+  lastFrame = now;
+  bossElapsed += dt;
 
-  if (dropCounter > dropInterval) {
-    playerDrop();
+  const remainSec = Math.max(0, (bossIntervalMs - bossElapsed) / 1000).toFixed(1);
+  document.getElementById('bossTimer').innerText = `상사 지시까지 ${remainSec}s`;
+
+  if (bossElapsed >= bossIntervalMs) {
+    bossElapsed = 0;
+    pushDocs(1, false);
   }
 
-  const scale = myCanvas.width / COLS;
-  drawBoard(myCtx, board, scale);
-  // 현재 블록 그리기
-  player.matrix.forEach((row, y) => {
-    row.forEach((val, x) => {
-      if (val !== 0) {
-        myCtx.fillStyle = COLORS[val];
-        myCtx.fillRect((x + player.pos.x) * scale + 1, (y + player.pos.y) * scale + 1, scale - 2, scale - 2);
-      }
-    });
-  });
-
-  requestAnimationFrame(update);
+  requestAnimationFrame(loop);
 }
 
-// 키보드 및 모바일 입력
-document.addEventListener('keydown', e => {
+function refreshUI() {
+  document.getElementById('myCleared').innerText = cleared;
+  document.getElementById('myScore').innerText = score;
+  document.getElementById('myCombo').innerText = combo;
+  document.getElementById('stackCountText').innerText = `${docStack.length} / ${MAX_STACK}`;
+  document.getElementById('atkBarFill').style.width = `${Math.min(100, attackGauge)}%`;
+  document.getElementById('atkPctText').innerText = `${Math.min(100, attackGauge)}%`;
+
+  // 오른쪽 문서 적재 리스트 렌더
+  const listEl = document.getElementById('docStackList');
+  listEl.innerHTML = '';
+  docStack.forEach((d, idx) => {
+    const div = document.createElement('div');
+    div.className = 'doc-chip' + (d.urgent ? ' urgent-chip' : '');
+    div.innerHTML = `<span>#${idx + 1} ${d.title}</span><span>${d.action}</span>`;
+    listEl.appendChild(div);
+  });
+
+  // 모니터 현재 처리 대상 문서
+  const card = document.getElementById('activeDocCard');
+  if (docStack.length > 0) {
+    const cur = docStack[docStack.length - 1];
+    card.className = 'active-doc-card' + (cur.urgent ? ' urgent' : '');
+    document.getElementById('docTag').innerText = cur.urgent ? '긴급 지시' : '작업지시';
+    document.getElementById('docTitle').innerText = cur.title;
+    document.getElementById('docCmd').innerText = `요구 처리: ${cur.label}`;
+    document.getElementById('docKeyGuide').innerText = `필요 액션: ${cur.label}`;
+  } else {
+    card.className = 'active-doc-card';
+    document.getElementById('docTag').innerText = '여유';
+    document.getElementById('docTitle').innerText = '현재 쌓인 문서가 없습니다.';
+    document.getElementById('docCmd').innerText = '상사의 다음 지시를 대기 중입니다.';
+    document.getElementById('docKeyGuide').innerText = '단축키: [1/A] 기안 · [2/S] 검토 · [3/D] 결재';
+  }
+}
+
+function sendStatus() {
+  if (!isSolo && conn && conn.open) {
+    conn.send({
+      type: 'STATUS',
+      stack: docStack.length,
+      cleared: cleared,
+      score: score
+    });
+  }
+}
+
+function updateRivalUI(rStack, rCleared, rScore) {
+  document.getElementById('rivalStackText').innerText = `${rStack} / ${MAX_STACK}건`;
+  document.getElementById('rivalCleared').innerText = rCleared;
+  document.getElementById('rivalScore').innerText = rScore;
+  const fill = document.getElementById('rivalMeterFill');
+  fill.style.width = `${Math.min(100, (rStack / MAX_STACK) * 100)}%`;
+  fill.className = 'meter-fill' + (rStack >= 7 ? ' danger' : '');
+}
+
+function addLog(text) {
+  const box = document.getElementById('logBox');
+  const time = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+  box.innerHTML += `<div>[${time}] ${text}</div>`;
+  box.scrollTop = box.scrollHeight;
+}
+
+function finishGame(won, reason) {
   if (!isPlaying) return;
-  if (e.key === 'ArrowLeft') { player.pos.x--; if (collide(board, player)) player.pos.x++; }
-  else if (e.key === 'ArrowRight') { player.pos.x++; if (collide(board, player)) player.pos.x--; }
-  else if (e.key === 'ArrowDown') { playerDrop(); }
-  else if (e.key === 'ArrowUp') { playerRotate(); }
-  else if (e.code === 'Space') { e.preventDefault(); hardDrop(); }
+  isPlaying = false;
+  document.getElementById('resultModal').style.display = 'flex';
+  document.getElementById('resTitle').innerText = isSolo ? '업무 종료' : (won ? 'VICTORY · 승리' : 'DEFEAT · 패배');
+  document.getElementById('resDesc').innerText = `${reason} (처리 ${cleared}건 / 점수 ${score}점)`;
+}
+
+document.addEventListener('keydown', (e) => {
+  if (!isPlaying) return;
+  const k = e.key.toLowerCase();
+  if (k === '1' || k === 'a') handleAction('DRAFT');
+  else if (k === '2' || k === 's') handleAction('REVIEW');
+  else if (k === '3' || k === 'd') handleAction('APPROVE');
 });
 
-function mobileAct(cmd) {
-  if (!isPlaying) return;
-  if (cmd === 'left') { player.pos.x--; if (collide(board, player)) player.pos.x++; }
-  else if (cmd === 'right') { player.pos.x++; if (collide(board, player)) player.pos.x--; }
-  else if (cmd === 'down') { playerDrop(); }
-  else if (cmd === 'rotate') { playerRotate(); }
-  else if (cmd === 'drop') { hardDrop(); }
-}
-
 initPeer();
-drawBoard(myCtx, board, myCanvas.width / COLS);
-drawBoard(oppCtx, oppBoard, oppCanvas.width / COLS);
+refreshUI();
 </script>
 </body>
 </html>
