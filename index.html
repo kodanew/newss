@@ -3,831 +3,693 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>2D SOCCER 1:1 · 실시간 축구 대결</title>
+<title>TETRIS BATTLE | 1:1 실시간 대결</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   :root {
     --navy: #0f1c36;
     --navy-light: #1e325c;
-    --bg: #eef2f6;
+    --bg: #f4f6f9;
     --white: #ffffff;
-    --border: #cbd5e1;
-    --text: #0f172a;
+    --border: #d0d7de;
+    --text: #111827;
     --accent: #2563eb;
     --danger: #dc2626;
-    --pitch: #166534;
-    --pitch-dark: #15803d;
   }
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-touch-callout: none;
-  }
-  html, body {
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body {
     font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
     background: var(--bg);
     color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     min-height: 100vh;
-    overflow-x: hidden;
   }
-  body { display: flex; flex-direction: column; align-items: center; }
-
   header {
     width: 100%;
     background: var(--navy);
     color: var(--white);
-    padding: 10px 16px;
+    padding: 12px 20px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     border-bottom: 3px solid var(--accent);
   }
-  header h1 { font-size: 16px; font-weight: 800; }
-  .badge {
-    font-size: 11px;
-    padding: 4px 8px;
+  header h1 { font-size: 18px; letter-spacing: 1px; font-weight: 800; }
+  .status-badge {
+    font-size: 12px;
+    padding: 4px 10px;
     background: var(--navy-light);
-    border: 1px solid rgba(255,255,255,0.25);
+    border: 1px solid rgba(255,255,255,0.2);
   }
 
-  .lobby {
+  /* 로비 / 초대 패널 */
+  .lobby-bar {
     width: 100%;
-    max-width: 900px;
+    max-width: 760px;
     background: var(--white);
     border: 1px solid var(--border);
     border-top: none;
-    padding: 8px 12px;
+    padding: 12px 16px;
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    justify-content: space-between;
+    gap: 8px;
     align-items: center;
+    justify-content: space-between;
   }
-  .invite-box { display: flex; gap: 6px; flex: 1; min-width: 220px; }
+  .invite-box { display: flex; gap: 6px; flex: 1; min-width: 240px; }
   .invite-box input {
     flex: 1;
-    padding: 7px 9px;
+    padding: 8px 10px;
     border: 1px solid var(--border);
-    background: #f8fafc;
+    background: #f9fafb;
     font-size: 12px;
+    color: #374151;
   }
   button {
-    padding: 8px 12px;
+    padding: 8px 14px;
     border: 1px solid var(--navy);
     background: var(--navy);
     color: var(--white);
-    font-size: 12px;
     font-weight: 700;
+    font-size: 13px;
     cursor: pointer;
   }
   button:hover { background: var(--navy-light); }
-  button:disabled { background: #94a3b8; border-color: #94a3b8; cursor: not-allowed; }
-  .btn-accent { background: var(--accent); border-color: var(--accent); }
-  .btn-outline { background: var(--white); color: var(--navy); }
+  button:disabled { background: #9ca3af; border-color: #9ca3af; cursor: not-allowed; }
+  button.btn-accent { background: var(--accent); border-color: var(--accent); }
+  button.btn-outline { background: var(--white); color: var(--navy); }
 
-  .match-wrap {
-    width: 100%;
-    max-width: 900px;
-    padding: 10px 12px;
+  /* 게임 메인 보드 */
+  .arena {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .scoreboard {
-    width: 100%;
-    background: var(--navy);
-    color: var(--white);
-    border: 1px solid var(--border);
-    padding: 10px 16px;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 12px;
-  }
-  .team-box { font-size: 13px; font-weight: 800; }
-  .team-box.right { text-align: right; }
-  .score-num { font-size: 22px; color: #60a5fa; margin: 0 6px; }
-  .score-num.rival { color: #f87171; }
-  .clock-box {
-    background: var(--navy-light);
-    border: 1px solid rgba(255,255,255,0.2);
-    padding: 6px 14px;
-    font-size: 15px;
-    font-weight: 800;
-    text-align: center;
-  }
-
-  canvas#soccerCanvas {
-    background: var(--pitch);
-    border: 3px solid var(--navy);
-    max-width: 100%;
-    height: auto;
-    display: block;
-    touch-action: none;
-  }
-
-  /* 하단: 좌측 Xbox 스타일 조그 스틱 + 우측 액션 버튼 */
-  .controls-bar {
-    width: 100%;
-    max-width: 720px;
-    display: grid;
-    grid-template-columns: 150px 1fr;
     gap: 16px;
-    align-items: center;
-    justify-items: center;
-    touch-action: none;
-    padding: 4px 0;
-  }
-
-  .xbox-stick-base {
-    width: 126px;
-    height: 126px;
-    border-radius: 50%;
-    background: var(--navy);
-    border: 3px solid #334155;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    touch-action: none;
-  }
-  .xbox-stick-ring {
-    width: 86px;
-    height: 86px;
-    border-radius: 50%;
-    border: 1px dashed rgba(255,255,255,0.22);
-    pointer-events: none;
-  }
-  .xbox-stick-knob {
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    background: var(--accent);
-    border: 3px solid #ffffff;
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    pointer-events: none;
-  }
-
-  .action-btns {
+    padding: 16px;
+    max-width: 760px;
     width: 100%;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    justify-content: center;
+    align-items: flex-start;
   }
-  .pad-btn {
-    background: var(--navy);
-    color: var(--white);
-    border: 2px solid var(--navy);
-    min-height: 96px;
-    font-weight: 800;
-    font-size: 14px;
+  .player-panel {
+    background: var(--white);
+    border: 1px solid var(--border);
+    padding: 12px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 4px;
-    touch-action: none;
   }
-  .pad-btn.active { background: var(--accent); border-color: var(--accent); }
-  .pad-btn small { font-size: 10px; color: #93c5fd; }
-
-  .help-note {
-    font-size: 11px;
-    color: #475569;
+  .panel-title {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--navy);
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 2px solid var(--navy);
+  }
+  .board-wrap { display: flex; gap: 10px; }
+  canvas {
+    background: #0a1120;
+    border: 2px solid var(--navy);
+    display: block;
+  }
+  .side-info {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 76px;
+  }
+  .info-box {
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    padding: 6px;
     text-align: center;
-    line-height: 1.45;
+  }
+  .info-label { font-size: 10px; font-weight: 700; color: #64748b; margin-bottom: 4px; }
+  .info-val { font-size: 15px; font-weight: 800; color: var(--navy); }
+  #garbage-alert {
+    color: var(--danger);
+    font-weight: 900;
+    font-size: 13px;
   }
 
-  .modal-bg {
+  /* 오버레이 메시지 */
+  .overlay-msg {
     position: fixed;
-    inset: 0;
-    background: rgba(15, 28, 54, 0.85);
-    display: none;
-    justify-content: center;
-    align-items: center;
-    z-index: 50;
-  }
-  .modal-box {
-    background: var(--white);
-    border: 3px solid var(--navy);
-    padding: 24px 30px;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(15, 28, 54, 0.95);
+    color: var(--white);
+    padding: 24px 36px;
+    border: 2px solid var(--accent);
     text-align: center;
-    max-width: 360px;
-    width: 90%;
+    z-index: 100;
+    display: none;
   }
-  .modal-box h2 { font-size: 24px; margin-bottom: 8px; }
-  .modal-box p { font-size: 13px; color: #475569; margin-bottom: 16px; }
+  .overlay-msg h2 { font-size: 26px; margin-bottom: 8px; }
+  .overlay-msg p { font-size: 14px; color: #cbd5e1; margin-bottom: 16px; }
+
+  /* 모바일 컨트롤러 */
+  .mobile-controls {
+    display: none;
+    width: 100%;
+    max-width: 420px;
+    padding: 8px 16px 20px;
+    gap: 8px;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .mobile-controls button {
+    padding: 14px 0;
+    font-size: 15px;
+    background: var(--navy);
+  }
+  .mobile-controls .span-2 { grid-column: span 2; }
+
+  .guide-footer {
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+
+  @media (max-width: 680px) {
+    .arena { flex-direction: row; gap: 8px; padding: 10px; }
+    #myBoard { width: 170px; height: 340px; }
+    #oppBoard { width: 110px; height: 220px; }
+    .side-info { width: 62px; }
+    .mobile-controls { display: grid; }
+    .guide-footer { display: none; }
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>2D SOCCER 1:1 · 실시간 축구 대결</h1>
-  <div class="badge" id="connBadge">연결 대기 중</div>
+  <h1>TETRIS 1:1 BATTLE</h1>
+  <div class="status-badge" id="connStatus">초기화 중...</div>
 </header>
 
-<div class="lobby">
+<div class="lobby-bar">
   <div class="invite-box">
     <input type="text" id="inviteUrl" readonly value="초대 링크 생성 중...">
     <button class="btn-outline" id="copyBtn" onclick="copyInvite()" disabled>링크 복사</button>
   </div>
   <div style="display:flex; gap:6px;">
-    <button class="btn-accent" id="startBtn" onclick="startMatch()" disabled>경기 시작</button>
-    <button class="btn-outline" onclick="startSolo()">혼자 연습</button>
+    <button class="btn-accent" id="startBtn" onclick="requestStart()" disabled>대결 시작</button>
+    <button class="btn-outline" id="soloBtn" onclick="startSolo()">혼자 연습</button>
   </div>
 </div>
 
-<div class="match-wrap">
-  <div class="scoreboard">
-    <div class="team-box">
-      <span>MY (좌측 골대 공격)</span>
-      <span class="score-num" id="myScore">0</span>
+<div class="arena">
+  <!-- 내 보드 -->
+  <div class="player-panel">
+    <div class="panel-title">
+      <span>MY BOARD (나)</span>
+      <span id="myLines">0 LINES</span>
     </div>
-    <div class="clock-box" id="clockText">01:30</div>
-    <div class="team-box right">
-      <span class="score-num rival" id="oppScore">0</span>
-      <span>RIVAL (우측 골대 공격)</span>
-    </div>
-  </div>
-
-  <canvas id="soccerCanvas" width="720" height="420"></canvas>
-
-  <div class="controls-bar">
-    <!-- 화면 왼쪽 Xbox 스타일 원형 조그 스틱 -->
-    <div class="xbox-stick-base" id="stickBase">
-      <div class="xbox-stick-ring"></div>
-      <div class="xbox-stick-knob" id="stickKnob"></div>
-    </div>
-
-    <div class="action-btns">
-      <div class="pad-btn" id="shootBtn">
-        <span>슛 / 패스</span>
-        <small>[Space / Z]</small>
-      </div>
-      <div class="pad-btn" id="dashBtn">
-        <span>대시 / 태클</span>
-        <small>[Shift / X]</small>
+    <div class="board-wrap">
+      <canvas id="myBoard" width="220" height="440"></canvas>
+      <div class="side-info">
+        <div class="info-box">
+          <div class="info-label">NEXT</div>
+          <canvas id="nextCanvas" width="60" height="60" style="margin:0 auto; border:1px solid #cbd5e1;"></canvas>
+        </div>
+        <div class="info-box">
+          <div class="info-label">SCORE</div>
+          <div class="info-val" id="myScore">0</div>
+        </div>
+        <div class="info-box">
+          <div class="info-label">대기 공격</div>
+          <div id="garbage-alert">0 줄</div>
+        </div>
       </div>
     </div>
   </div>
 
-  <div class="help-note">
-    키보드: 방향키(← ↑ ↓ →) 또는 WASD 동시 입력으로 대각선 이동 · Space/Z 슛 · Shift/X 대시<br>
-    터치: 왼쪽 원형 조그 스틱 드래그 또는 경기장 직접 터치(공 근처 탭 시 해당 방향으로 슛)
+  <!-- 상대 보드 -->
+  <div class="player-panel">
+    <div class="panel-title">
+      <span>RIVAL (상대)</span>
+      <span id="oppLines">0 LINES</span>
+    </div>
+    <div class="board-wrap">
+      <canvas id="oppBoard" width="150" height="300"></canvas>
+    </div>
+    <div class="info-box" style="width:100%; margin-top:8px;">
+      <div class="info-label">RIVAL SCORE</div>
+      <div class="info-val" id="oppScore">0</div>
+    </div>
   </div>
 </div>
 
-<div class="modal-bg" id="endModal">
-  <div class="modal-box">
-    <h2 id="endTitle">FULL TIME</h2>
-    <p id="endDesc">경기가 종료되었습니다.</p>
-    <button class="btn-accent" onclick="startMatch()">재경기</button>
-  </div>
+<div class="mobile-controls">
+  <button onclick="mobileAct('left')">◀ 좌</button>
+  <button onclick="mobileAct('right')">우 ▶</button>
+  <button onclick="mobileAct('rotate')">↻ 회전</button>
+  <button onclick="mobileAct('down')">▼ 내림</button>
+  <button class="span-2 btn-accent" onclick="mobileAct('drop')">⤓ 하드드롭</button>
+  <button class="span-2 btn-outline" onclick="requestStart()">대결 시작 / 재시작</button>
+</div>
+
+<div class="guide-footer">
+  조작키: ← → 이동 | ↑ 회전 | ↓ 소프트드롭 | Space 하드드롭 (2줄 이상 동시 제거 시 상대에게 방해 줄 공격)
+</div>
+
+<div class="overlay-msg" id="overlayMsg">
+  <h2 id="overlayTitle">VICTORY!</h2>
+  <p id="overlayDesc">상대방의 블록이 천장에 닿았습니다.</p>
+  <button class="btn-accent" onclick="requestStart()">다시 대결하기</button>
 </div>
 
 <script>
-const canvas = document.getElementById('soccerCanvas');
-const ctx = canvas.getContext('2d');
+const COLS = 10, ROWS = 20;
+const COLORS = [
+  null,
+  '#06b6d4', // I
+  '#2563eb', // J
+  '#f97316', // L
+  '#eab308', // O
+  '#22c55e', // S
+  '#a855f7', // T
+  '#ef4444', // Z
+  '#64748b'  // Garbage (방해블록)
+];
 
-const MATCH_SECONDS = 90;
-const GOAL_TOP = 145;
-const GOAL_BOTTOM = 275;
-const GOAL_DEPTH = 28;
+const SHAPES = [
+  [],
+  [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+  [[2,0,0],[2,2,2],[0,0,0]],
+  [[0,0,3],[3,3,3],[0,0,0]],
+  [[4,4],[4,4]],
+  [[0,5,5],[5,5,0],[0,0,0]],
+  [[0,6,0],[6,6,6],[0,0,0]],
+  [[7,7,0],[0,7,7],[0,0,0]]
+];
 
-const keys = {};
-let stickVec = { x: 0, y: 0 };       // 왼쪽 Xbox 조그 스틱 벡터 (-1 ~ 1)
-let fieldTarget = null;              // 경기장 직접 터치 이동 목표 { x, y }
+// 캔버스 설정
+const myCanvas = document.getElementById('myBoard');
+const myCtx = myCanvas.getContext('2d');
+const oppCanvas = document.getElementById('oppBoard');
+const oppCtx = oppCanvas.getContext('2d');
+const nextCanvas = document.getElementById('nextCanvas');
+const nextCtx = nextCanvas.getContext('2d');
 
+let board = createMatrix(COLS, ROWS);
+let oppBoard = createMatrix(COLS, ROWS);
+let player = { pos: {x:0, y:0}, matrix: null, next: null, score: 0, lines: 0 };
+let pendingGarbage = 0;
 let isPlaying = false;
 let isSolo = false;
-let isHost = true;
-let timeLeft = MATCH_SECONDS;
-let myScore = 0, oppScore = 0;
-let lastTime = 0;
-let goalBannerTimer = 0;
-let goalBannerText = '';
+let dropCounter = 0, dropInterval = 800, lastTime = 0;
 
-const me = { x: 220, y: 210, vx: 0, vy: 0, r: 15, dashCooldown: 0, dashTimer: 0 };
-const rival = { x: 500, y: 210, r: 15, active: false };
-const ball = { x: 360, y: 210, vx: 0, vy: 0, r: 9 };
-
-// PeerJS P2P
-let peer = null, conn = null;
-const roomParam = new URLSearchParams(window.location.search).get('room');
+// PeerJS P2P 통신 설정
+let peer = null, conn = null, isHost = false;
+const urlParams = new URLSearchParams(window.location.search);
+const targetRoomId = urlParams.get('room');
 
 function initPeer() {
-  const id = 'soccer-' + Math.random().toString(36).substring(2, 8);
-  peer = roomParam ? new Peer() : new Peer(id);
+  const shortId = 'kbattle-' + Math.random().toString(36).substring(2, 8);
+  peer = targetRoomId ? new Peer() : new Peer(shortId);
 
-  peer.on('open', (myId) => {
-    if (!roomParam) {
+  peer.on('open', (id) => {
+    if (!targetRoomId) {
       isHost = true;
-      const link = `${window.location.origin}${window.location.pathname}?room=${myId}`;
-      document.getElementById('inviteUrl').value = link;
+      const shareLink = `${window.location.origin}${window.location.pathname}?room=${id}`;
+      document.getElementById('inviteUrl').value = shareLink;
       document.getElementById('copyBtn').disabled = false;
-      setBadge('상대 초대 링크 대기 중');
+      setStatus('상대방 접속 대기 중 (링크 공유)');
     } else {
       isHost = false;
-      document.getElementById('inviteUrl').value = '초대 방 연결 중...';
-      setBadge('상대 연결 중');
-      conn = peer.connect(roomParam);
-      bindConn();
+      document.getElementById('inviteUrl').value = '초대받은 방에 연결 중...';
+      setStatus('방장에게 연결 중...');
+      conn = peer.connect(targetRoomId);
+      setupConnection();
     }
   });
 
-  peer.on('connection', (c) => {
-    if (conn && conn.open) { c.close(); return; }
-    conn = c;
-    bindConn();
+  peer.on('connection', (incomingConn) => {
+    if (conn && conn.open) { incomingConn.close(); return; }
+    conn = incomingConn;
+    setupConnection();
   });
 
-  peer.on('error', () => setBadge('연결 오류 - 새로고침 권장'));
+  peer.on('error', (err) => {
+    setStatus('연결 오류: 새로고침 후 재시도하세요');
+    console.error(err);
+  });
 }
 
-function bindConn() {
+function setupConnection() {
   conn.on('open', () => {
-    setBadge('1:1 축구 대결 연결 완료');
+    setStatus('상대방 연결 완료! [대결 시작]을 누르세요');
     document.getElementById('startBtn').disabled = false;
-    document.getElementById('inviteUrl').value = '상대방과 연결됨';
+    document.getElementById('inviteUrl').value = '1:1 매칭 완료';
   });
 
-  conn.on('data', (msg) => {
-    if (msg.type === 'START') {
-      beginMatch(false);
-    } else if (msg.type === 'SYNC') {
-      rival.x = msg.x;
-      rival.y = msg.y;
-      rival.active = true;
-      if (!isHost && msg.ball) {
-        ball.x = msg.ball.x;
-        ball.y = msg.ball.y;
-        ball.vx = msg.ball.vx;
-        ball.vy = msg.ball.vy;
-      }
-      if (!isHost && typeof msg.hostScore === 'number') {
-        oppScore = msg.hostScore;
-        myScore = msg.guestScore;
-        updateScoreboard();
-      }
-    } else if (msg.type === 'KICK' && isHost) {
-      applyKickImpulse(msg.bx, msg.by, msg.power);
+  conn.on('data', (data) => {
+    if (data.type === 'START') {
+      startGame(false);
+    } else if (data.type === 'SYNC') {
+      oppBoard = data.board;
+      document.getElementById('oppScore').innerText = data.score;
+      document.getElementById('oppLines').innerText = data.lines + ' LINES';
+      drawBoard(oppCtx, oppBoard, oppCanvas.width / COLS);
+    } else if (data.type === 'ATTACK') {
+      pendingGarbage += data.lines;
+      updateGarbageUI();
+    } else if (data.type === 'GAMEOVER') {
+      endGame(true);
     }
   });
 
   conn.on('close', () => {
-    setBadge('상대 연결 종료');
+    setStatus('상대방과 연결이 끊어졌습니다');
     document.getElementById('startBtn').disabled = true;
-    rival.active = false;
     isPlaying = false;
   });
 }
 
-function setBadge(t) { document.getElementById('connBadge').innerText = t; }
+function setStatus(msg) { document.getElementById('connStatus').innerText = msg; }
 
 function copyInvite() {
-  const el = document.getElementById('inviteUrl');
-  el.select();
-  navigator.clipboard.writeText(el.value);
+  const input = document.getElementById('inviteUrl');
+  input.select();
+  navigator.clipboard.writeText(input.value);
   const btn = document.getElementById('copyBtn');
-  btn.innerText = '복사됨';
+  btn.innerText = '복사 완료!';
   setTimeout(() => btn.innerText = '링크 복사', 1500);
 }
 
-function startMatch() {
+function requestStart() {
   if (conn && conn.open) {
     conn.send({ type: 'START' });
-    beginMatch(false);
+    startGame(false);
   } else {
     startSolo();
   }
 }
 
 function startSolo() {
-  beginMatch(true);
+  startGame(true);
 }
 
-function beginMatch(solo) {
-  isSolo = solo;
+function startGame(soloMode) {
+  isSolo = soloMode;
   isPlaying = true;
-  timeLeft = MATCH_SECONDS;
-  myScore = 0;
-  oppScore = 0;
-  goalBannerTimer = 0;
-  fieldTarget = null;
-  rival.active = !solo;
-  document.getElementById('endModal').style.display = 'none';
-  resetPositions();
-  updateScoreboard();
+  document.getElementById('overlayMsg').style.display = 'none';
+  board = createMatrix(COLS, ROWS);
+  oppBoard = createMatrix(COLS, ROWS);
+  player.score = 0;
+  player.lines = 0;
+  player.next = randomPiece();
+  pendingGarbage = 0;
+  dropInterval = 800;
+  updateScoreUI();
+  updateGarbageUI();
+  resetPlayer();
   lastTime = performance.now();
-  requestAnimationFrame(loop);
+  requestAnimationFrame(update);
+  if (!isSolo) syncState();
 }
 
-function resetPositions() {
-  me.x = isHost ? 220 : 500;
-  me.y = canvas.height / 2;
-  me.vx = 0; me.vy = 0;
-  rival.x = isHost ? 500 : 220;
-  rival.y = canvas.height / 2;
-  ball.x = canvas.width / 2;
-  ball.y = canvas.height / 2;
-  ball.vx = 0;
-  ball.vy = 0;
-  fieldTarget = null;
-}
+function endGame(didIWin) {
+  isPlaying = false;
+  const overlay = document.getElementById('overlayMsg');
+  const title = document.getElementById('overlayTitle');
+  const desc = document.getElementById('overlayDesc');
+  overlay.style.display = 'block';
 
-function triggerDash() {
-  if (!isPlaying || me.dashCooldown > 0) return;
-  me.dashTimer = 0.18;
-  me.dashCooldown = 1.2;
-}
-
-function kickToward(targetX, targetY) {
-  const dx = targetX - ball.x;
-  const dy = targetY - ball.y;
-  const len = Math.hypot(dx, dy) || 1;
-  const dirX = dx / len;
-  const dirY = dy / len;
-  const power = 480;
-
-  if (isHost || isSolo) {
-    applyKickImpulse(dirX, dirY, power);
-  } else if (conn && conn.open) {
-    conn.send({ type: 'KICK', bx: dirX, by: dirY, power });
-  }
-}
-
-function triggerShootOrPass() {
-  if (!isPlaying) return;
-  const dist = Math.hypot(ball.x - me.x, ball.y - me.y);
-  if (dist <= me.r + ball.r + 22) {
-    // 키보드 또는 스틱 입력이 있으면 그 방향으로, 없으면 상대 골대 중앙으로 슛
-    const kx = (Math.abs(stickVec.x) > 0.15)
-      ? stickVec.x
-      : ((keys['ArrowRight'] || keys['KeyD']) ? 1 : 0) - ((keys['ArrowLeft'] || keys['KeyA']) ? 1 : 0);
-    const ky = (Math.abs(stickVec.y) > 0.15)
-      ? stickVec.y
-      : ((keys['ArrowDown'] || keys['KeyS']) ? 1 : 0) - ((keys['ArrowUp'] || keys['KeyW']) ? 1 : 0);
-
-    if (Math.hypot(kx, ky) > 0.1) {
-      kickToward(ball.x + kx * 120, ball.y + ky * 120);
-    } else {
-      const goalX = isHost ? canvas.width - 10 : 10;
-      kickToward(goalX, canvas.height / 2);
-    }
-  }
-}
-
-function applyKickImpulse(dirX, dirY, power) {
-  ball.vx = dirX * power;
-  ball.vy = dirY * power;
-}
-
-function getMoveInputVector() {
-  // 1순위: 왼쪽 Xbox 원형 조그 스틱
-  if (Math.hypot(stickVec.x, stickVec.y) > 0.12) {
-    return { x: stickVec.x, y: stickVec.y };
-  }
-
-  // 2순위: 키보드 방향키 / WASD 대각선 조합
-  const right = (keys['ArrowRight'] || keys['KeyD']) ? 1 : 0;
-  const left = (keys['ArrowLeft'] || keys['KeyA']) ? 1 : 0;
-  const down = (keys['ArrowDown'] || keys['KeyS']) ? 1 : 0;
-  const up = (keys['ArrowUp'] || keys['KeyW']) ? 1 : 0;
-  const kx = right - left;
-  const ky = down - up;
-  if (kx !== 0 || ky !== 0) {
-    fieldTarget = null;
-    const len = Math.hypot(kx, ky) || 1;
-    return { x: kx / len, y: ky / len };
-  }
-
-  // 3순위: 경기장 직접 터치 목표 지점 이동
-  if (fieldTarget) {
-    const dx = fieldTarget.x - me.x;
-    const dy = fieldTarget.y - me.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist < 8) {
-      fieldTarget = null;
-      return { x: 0, y: 0 };
-    }
-    return { x: dx / dist, y: dy / dist };
-  }
-
-  return { x: 0, y: 0 };
-}
-
-function update(dt) {
-  timeLeft = Math.max(0, timeLeft - dt);
-  if (timeLeft <= 0) {
-    finishMatch();
-    return;
-  }
-
-  if (goalBannerTimer > 0) goalBannerTimer -= dt;
-  if (me.dashCooldown > 0) me.dashCooldown -= dt;
-  if (me.dashTimer > 0) me.dashTimer -= dt;
-
-  const mv = getMoveInputVector();
-  const baseSpeed = me.dashTimer > 0 ? 390 : 215;
-
-  if (Math.hypot(mv.x, mv.y) > 0.05) {
-    me.vx = mv.x * baseSpeed;
-    me.vy = mv.y * baseSpeed;
+  if (isSolo) {
+    title.innerText = 'GAME OVER';
+    title.style.color = '#f87171';
+    desc.innerText = `최종 점수: ${player.score}점 (${player.lines}줄 제거)`;
+  } else if (didIWin) {
+    title.innerText = 'VICTORY! 승리';
+    title.style.color = '#60a5fa';
+    desc.innerText = '상대방의 블록이 천장에 닿았습니다!';
   } else {
-    me.vx *= Math.pow(0.001, dt);
-    me.vy *= Math.pow(0.001, dt);
+    title.innerText = 'DEFEAT... 패배';
+    title.style.color = '#f87171';
+    desc.innerText = '블록이 천장에 닿았습니다.';
+  }
+}
+
+// 테트리스 코어 로직
+function createMatrix(w, h) {
+  return Array.from({ length: h }, () => Array(w).fill(0));
+}
+
+function randomPiece() {
+  const id = Math.floor(Math.random() * 7) + 1;
+  return SHAPES[id].map(row => [...row]);
+}
+
+function resetPlayer() {
+  // 대기 중인 방해 줄이 있으면 새 블록 생성 전 하단에 추가
+  if (pendingGarbage > 0) {
+    applyGarbage(pendingGarbage);
+    pendingGarbage = 0;
+    updateGarbageUI();
   }
 
-  me.x = Math.max(24 + me.r, Math.min(canvas.width - 24 - me.r, me.x + me.vx * dt));
-  me.y = Math.max(24 + me.r, Math.min(canvas.height - 24 - me.r, me.y + me.vy * dt));
+  player.matrix = player.next;
+  player.next = randomPiece();
+  player.pos.y = 0;
+  player.pos.x = Math.floor(COLS / 2) - Math.floor(player.matrix[0].length / 2);
+  drawNext();
 
-  // 선수-공 접촉
-  const dx = ball.x - me.x;
-  const dy = ball.y - me.y;
-  const dist = Math.hypot(dx, dy);
-  const minDist = me.r + ball.r;
-  if (dist < minDist && dist > 0) {
-    const nx = dx / dist;
-    const ny = dy / dist;
-    ball.x = me.x + nx * (minDist + 1);
-    ball.y = me.y + ny * (minDist + 1);
-    const kickBoost = me.dashTimer > 0 ? 360 : 195;
-    ball.vx = nx * kickBoost + me.vx * 0.6;
-    ball.vy = ny * kickBoost + me.vy * 0.6;
+  if (collide(board, player)) {
+    if (!isSolo && conn && conn.open) conn.send({ type: 'GAMEOVER' });
+    endGame(false);
   }
+}
 
-  if (isHost || isSolo) {
-    ball.x += ball.vx * dt;
-    ball.y += ball.vy * dt;
-    ball.vx *= Math.pow(0.28, dt);
-    ball.vy *= Math.pow(0.28, dt);
+function applyGarbage(count) {
+  const hole = Math.floor(Math.random() * COLS);
+  for (let i = 0; i < count; i++) {
+    board.shift();
+    const row = Array(COLS).fill(8);
+    row[hole] = 0;
+    board.push(row);
+  }
+}
 
-    if (ball.y - ball.r < 24) { ball.y = 24 + ball.r; ball.vy = Math.abs(ball.vy) * 0.8; }
-    if (ball.y + ball.r > canvas.height - 24) { ball.y = canvas.height - 24 - ball.r; ball.vy = -Math.abs(ball.vy) * 0.8; }
-
-    const inGoalY = ball.y > GOAL_TOP && ball.y < GOAL_BOTTOM;
-
-    if (inGoalY && ball.x + ball.r > canvas.width - 24) {
-      if (isHost) myScore += 1;
-      goalBannerText = 'GOAL! 좌측 득점!';
-      goalBannerTimer = 1.4;
-      resetPositions();
-      updateScoreboard();
-    } else if (!inGoalY && ball.x + ball.r > canvas.width - 24) {
-      ball.x = canvas.width - 24 - ball.r;
-      ball.vx = -Math.abs(ball.vx) * 0.8;
+function collide(arena, p) {
+  const [m, o] = [p.matrix, p.pos];
+  for (let y = 0; y < m.length; ++y) {
+    for (let x = 0; x < m[y].length; ++x) {
+      if (m[y][x] !== 0 && (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) {
+        return true;
+      }
     }
+  }
+  return false;
+}
 
-    if (inGoalY && ball.x - ball.r < 24) {
-      if (isHost) oppScore += 1;
-      goalBannerText = 'GOAL! 우측 득점!';
-      goalBannerTimer = 1.4;
-      resetPositions();
-      updateScoreboard();
-    } else if (!inGoalY && ball.x - ball.r < 24) {
-      ball.x = 24 + ball.r;
-      ball.vx = Math.abs(ball.vx) * 0.8;
+function merge(arena, p) {
+  p.matrix.forEach((row, y) => {
+    row.forEach((val, x) => {
+      if (val !== 0) arena[y + p.pos.y][x + p.pos.x] = val;
+    });
+  });
+}
+
+function rotate(matrix) {
+  for (let y = 0; y < matrix.length; ++y) {
+    for (let x = 0; x < y; ++x) {
+      [matrix[x][y], matrix[y][x]] = [matrix[y][x], matrix[x][y]];
     }
   }
+  matrix.forEach(row => row.reverse());
+}
 
-  if (!isSolo && conn && conn.open) {
-    conn.send({
-      type: 'SYNC',
-      x: me.x,
-      y: me.y,
-      ball: isHost ? { x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy } : null,
-      hostScore: isHost ? myScore : undefined,
-      guestScore: isHost ? oppScore : undefined
+function playerRotate() {
+  const pos = player.pos.x;
+  let offset = 1;
+  rotate(player.matrix);
+  while (collide(board, player)) {
+    player.pos.x += offset;
+    offset = -(offset + (offset > 0 ? 1 : -1));
+    if (offset > player.matrix[0].length) {
+      rotate(player.matrix); rotate(player.matrix); rotate(player.matrix);
+      player.pos.x = pos;
+      return;
+    }
+  }
+}
+
+function playerDrop() {
+  player.pos.y++;
+  if (collide(board, player)) {
+    player.pos.y--;
+    merge(board, player);
+    sweepLines();
+    resetPlayer();
+    if (!isSolo) syncState();
+  }
+  dropCounter = 0;
+}
+
+function hardDrop() {
+  while (!collide(board, player)) {
+    player.pos.y++;
+  }
+  player.pos.y--;
+  merge(board, player);
+  sweepLines();
+  resetPlayer();
+  if (!isSolo) syncState();
+  dropCounter = 0;
+}
+
+function sweepLines() {
+  let cleared = 0;
+  outer: for (let y = board.length - 1; y >= 0; --y) {
+    for (let x = 0; x < board[y].length; ++x) {
+      if (board[y][x] === 0) continue outer;
+    }
+    const row = board.splice(y, 1)[0].fill(0);
+    board.unshift(row);
+    ++y;
+    cleared++;
+  }
+
+  if (cleared > 0) {
+    const pts = [0, 100, 300, 500, 800];
+    player.score += pts[cleared] || 800;
+    player.lines += cleared;
+    dropInterval = Math.max(150, 800 - player.lines * 15);
+    updateScoreUI();
+
+    // 2줄 이상 제거 시 공격 전송 (2줄->1줄, 3줄->2줄, 4줄->4줄)
+    if (!isSolo && cleared >= 2 && conn && conn.open) {
+      const attackLines = cleared === 4 ? 4 : cleared - 1;
+      conn.send({ type: 'ATTACK', lines: attackLines });
+    }
+  }
+}
+
+function syncState() {
+  if (!conn || !conn.open) return;
+  // 현재 떨어지는 블록까지 합성된 스냅샷 전송
+  const snapshot = board.map(r => [...r]);
+  if (player.matrix) {
+    player.matrix.forEach((row, y) => {
+      row.forEach((val, x) => {
+        if (val !== 0 && snapshot[y + player.pos.y]) {
+          snapshot[y + player.pos.y][x + player.pos.x] = val;
+        }
+      });
     });
   }
-
-  updateScoreboard();
+  conn.send({
+    type: 'SYNC',
+    board: snapshot,
+    score: player.score,
+    lines: player.lines
+  });
 }
 
-function finishMatch() {
-  isPlaying = false;
-  document.getElementById('endModal').style.display = 'flex';
-  const title = document.getElementById('endTitle');
-  const desc = document.getElementById('endDesc');
-  if (isSolo) {
-    title.innerText = '연습 종료';
-    desc.innerText = `총 ${myScore}골을 기록했습니다.`;
-  } else if (myScore > oppScore) {
-    title.innerText = 'VICTORY · 승리';
-    desc.innerText = `${myScore} : ${oppScore}로 승리했습니다!`;
-  } else if (myScore < oppScore) {
-    title.innerText = 'DEFEAT · 패배';
-    desc.innerText = `${myScore} : ${oppScore}로 아쉽게 패배했습니다.`;
-  } else {
-    title.innerText = 'DRAW · 무승부';
-    desc.innerText = `${myScore} : ${oppScore} 동점으로 종료되었습니다.`;
-  }
+function updateScoreUI() {
+  document.getElementById('myScore').innerText = player.score;
+  document.getElementById('myLines').innerText = player.lines + ' LINES';
 }
 
-function updateScoreboard() {
-  document.getElementById('myScore').innerText = myScore;
-  document.getElementById('oppScore').innerText = oppScore;
-  const sec = Math.ceil(timeLeft);
-  const m = String(Math.floor(sec / 60)).padStart(2, '0');
-  const s = String(sec % 60).padStart(2, '0');
-  document.getElementById('clockText').innerText = `${m}:${s}`;
+function updateGarbageUI() {
+  document.getElementById('garbage-alert').innerText = pendingGarbage + ' 줄';
 }
 
-function render() {
-  const stripeW = (canvas.width - 48) / 10;
-  for (let i = 0; i < 10; i++) {
-    ctx.fillStyle = i % 2 === 0 ? '#166534' : '#15803d';
-    ctx.fillRect(24 + i * stripeW, 24, stripeW, canvas.height - 48);
+// 렌더링
+function drawBoard(ctx, matrix, scale) {
+  ctx.fillStyle = '#0a1120';
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+
+  // 격자선
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= COLS; x++) {
+    ctx.beginPath(); ctx.moveTo(x * scale, 0); ctx.lineTo(x * scale, ROWS * scale); ctx.stroke();
+  }
+  for (let y = 0; y <= ROWS; y++) {
+    ctx.beginPath(); ctx.moveTo(0, y * scale); ctx.lineTo(COLS * scale, y * scale); ctx.stroke();
   }
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
-
-  ctx.beginPath();
-  ctx.moveTo(canvas.width / 2, 24);
-  ctx.lineTo(canvas.width / 2, canvas.height - 24);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(canvas.width / 2, canvas.height / 2, 55, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.fillStyle = 'rgba(255,255,255,0.22)';
-  ctx.fillRect(24 - GOAL_DEPTH, GOAL_TOP, GOAL_DEPTH, GOAL_BOTTOM - GOAL_TOP);
-  ctx.strokeRect(24 - GOAL_DEPTH, GOAL_TOP, GOAL_DEPTH, GOAL_BOTTOM - GOAL_TOP);
-
-  ctx.fillRect(canvas.width - 24, GOAL_TOP, GOAL_DEPTH, GOAL_BOTTOM - GOAL_TOP);
-  ctx.strokeRect(canvas.width - 24, GOAL_TOP, GOAL_DEPTH, GOAL_BOTTOM - GOAL_TOP);
-
-  // 경기장 직접 터치 목표 마커
-  if (fieldTarget) {
-    ctx.strokeStyle = 'rgba(147, 197, 253, 0.85)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(fieldTarget.x, fieldTarget.y, 10, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  // 공
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#0f172a';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  // 상대 선수
-  if (!isSolo && rival.active) {
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath();
-    ctx.arc(rival.x, rival.y, rival.r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-
-  // 내 선수
-  ctx.fillStyle = '#3b82f6';
-  ctx.beginPath();
-  ctx.arc(me.x, me.y, me.r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  if (goalBannerTimer > 0) {
-    ctx.fillStyle = 'rgba(15, 28, 54, 0.85)';
-    ctx.fillRect(canvas.width / 2 - 140, canvas.height / 2 - 30, 280, 60);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 22px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(goalBannerText, canvas.width / 2, canvas.height / 2 + 8);
-  }
+  matrix.forEach((row, y) => {
+    row.forEach((val, x) => {
+      if (val !== 0) {
+        ctx.fillStyle = COLORS[val];
+        ctx.fillRect(x * scale + 1, y * scale + 1, scale - 2, scale - 2);
+      }
+    });
+  });
 }
 
-function loop(now) {
+function drawNext() {
+  nextCtx.fillStyle = '#0a1120';
+  nextCtx.fillRect(0, 0, 60, 60);
+  const scale = 14;
+  const ox = Math.floor((60 - player.next[0].length * scale) / 2);
+  const oy = Math.floor((60 - player.next.length * scale) / 2);
+  player.next.forEach((row, y) => {
+    row.forEach((val, x) => {
+      if (val !== 0) {
+        nextCtx.fillStyle = COLORS[val];
+        nextCtx.fillRect(ox + x * scale, oy + y * scale, scale - 1, scale - 1);
+      }
+    });
+  });
+}
+
+function update(time = 0) {
   if (!isPlaying) return;
-  const dt = Math.min(0.05, (now - lastTime) / 1000);
-  lastTime = now;
-  update(dt);
-  render();
-  requestAnimationFrame(loop);
+  const delta = time - lastTime;
+  lastTime = time;
+  dropCounter += delta;
+
+  if (dropCounter > dropInterval) {
+    playerDrop();
+  }
+
+  const scale = myCanvas.width / COLS;
+  drawBoard(myCtx, board, scale);
+  // 현재 블록 그리기
+  player.matrix.forEach((row, y) => {
+    row.forEach((val, x) => {
+      if (val !== 0) {
+        myCtx.fillStyle = COLORS[val];
+        myCtx.fillRect((x + player.pos.x) * scale + 1, (y + player.pos.y) * scale + 1, scale - 2, scale - 2);
+      }
+    });
+  });
+
+  requestAnimationFrame(update);
 }
 
-// 키보드 대각선 + 액션 입력
+// 키보드 및 모바일 입력
 document.addEventListener('keydown', e => {
-  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
-    e.preventDefault();
-  }
-  keys[e.code] = true;
-  if (e.code === 'Space' || e.code === 'KeyZ') triggerShootOrPass();
-  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyX') triggerDash();
-});
-document.addEventListener('keyup', e => {
-  keys[e.code] = false;
-});
-
-// 왼쪽 Xbox 스타일 원형 조그 스틱 제어
-const stickBase = document.getElementById('stickBase');
-const stickKnob = document.getElementById('stickKnob');
-let stickPointerId = null;
-
-function updateStickFromClient(clientX, clientY) {
-  const rect = stickBase.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
-  const maxRadius = rect.width / 2 - 22;
-
-  let dx = clientX - cx;
-  let dy = clientY - cy;
-  const dist = Math.hypot(dx, dy);
-
-  if (dist > maxRadius) {
-    dx = (dx / dist) * maxRadius;
-    dy = (dy / dist) * maxRadius;
-  }
-
-  stickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-  stickVec.x = dx / maxRadius;
-  stickVec.y = dy / maxRadius;
-  fieldTarget = null;
-}
-
-function resetStick() {
-  stickPointerId = null;
-  stickVec.x = 0;
-  stickVec.y = 0;
-  stickKnob.style.transform = 'translate(-50%, -50%)';
-}
-
-stickBase.addEventListener('pointerdown', e => {
-  e.preventDefault();
-  stickBase.setPointerCapture(e.pointerId);
-  stickPointerId = e.pointerId;
-  updateStickFromClient(e.clientX, e.clientY);
-});
-stickBase.addEventListener('pointermove', e => {
-  if (e.pointerId !== stickPointerId) return;
-  updateStickFromClient(e.clientX, e.clientY);
-});
-stickBase.addEventListener('pointerup', e => {
-  if (e.pointerId === stickPointerId) resetStick();
-});
-stickBase.addEventListener('pointercancel', e => {
-  if (e.pointerId === stickPointerId) resetStick();
-});
-
-// 경기장 직접 터치(이동 및 공 근처 슛)
-function canvasCoords(e) {
-  const rect = canvas.getBoundingClientRect();
-  const sx = canvas.width / rect.width;
-  const sy = canvas.height / rect.height;
-  return {
-    x: (e.clientX - rect.left) * sx,
-    y: (e.clientY - rect.top) * sy
-  };
-}
-
-canvas.addEventListener('pointerdown', e => {
   if (!isPlaying) return;
-  const pt = canvasCoords(e);
-  const distToBall = Math.hypot(ball.x - me.x, ball.y - me.y);
-  if (distToBall <= me.r + ball.r + 24) {
-    kickToward(pt.x, pt.y);
-  } else {
-    fieldTarget = pt;
-  }
+  if (e.key === 'ArrowLeft') { player.pos.x--; if (collide(board, player)) player.pos.x++; }
+  else if (e.key === 'ArrowRight') { player.pos.x++; if (collide(board, player)) player.pos.x--; }
+  else if (e.key === 'ArrowDown') { playerDrop(); }
+  else if (e.key === 'ArrowUp') { playerRotate(); }
+  else if (e.code === 'Space') { e.preventDefault(); hardDrop(); }
 });
 
-canvas.addEventListener('pointermove', e => {
-  if (!isPlaying || e.buttons === 0 && e.pointerType === 'mouse') return;
-  if (e.pointerType === 'touch' || (e.buttons & 1) === 1) {
-    fieldTarget = canvasCoords(e);
-  }
-});
-
-document.getElementById('shootBtn').addEventListener('pointerdown', e => {
-  e.preventDefault();
-  triggerShootOrPass();
-});
-document.getElementById('dashBtn').addEventListener('pointerdown', e => {
-  e.preventDefault();
-  triggerDash();
-});
+function mobileAct(cmd) {
+  if (!isPlaying) return;
+  if (cmd === 'left') { player.pos.x--; if (collide(board, player)) player.pos.x++; }
+  else if (cmd === 'right') { player.pos.x++; if (collide(board, player)) player.pos.x--; }
+  else if (cmd === 'down') { playerDrop(); }
+  else if (cmd === 'rotate') { playerRotate(); }
+  else if (cmd === 'drop') { hardDrop(); }
+}
 
 initPeer();
-render();
+drawBoard(myCtx, board, myCanvas.width / COLS);
+drawBoard(oppCtx, oppBoard, oppCanvas.width / COLS);
 </script>
 </body>
 </html>
