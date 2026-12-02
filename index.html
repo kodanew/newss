@@ -115,32 +115,27 @@
     height: auto;
   }
 
-  /* 모바일 & 터치 컨트롤 패드 */
+  /* 3열 터치 컨트롤 패드: 좌(좌측) | 상·하(중앙) | 우(우측) */
   .touch-pad {
     width: 100%;
     max-width: 420px;
     margin-top: 10px;
     display: grid;
-    grid-template-columns: 1fr 1.15fr;
-    gap: 10px;
+    grid-template-columns: 1fr 1.15fr 1fr;
+    gap: 8px;
     touch-action: none;
   }
-  .pad-group {
+  .pad-center-col {
     display: grid;
-    gap: 6px;
-  }
-  .pad-speed {
     grid-template-rows: 1fr 1fr;
-  }
-  .pad-steer {
-    grid-template-columns: 1fr 1fr;
+    gap: 6px;
   }
   .pad-btn {
     background: var(--navy);
     color: var(--white);
     border: 2px solid var(--navy);
-    padding: 14px 8px;
-    font-size: 14px;
+    padding: 12px 6px;
+    font-size: 15px;
     font-weight: 800;
     text-align: center;
     touch-action: none;
@@ -149,6 +144,10 @@
     align-items: center;
     justify-content: center;
     gap: 2px;
+  }
+  .pad-btn.side-steer {
+    min-height: 92px;
+    font-size: 16px;
   }
   .pad-btn small {
     font-size: 10px;
@@ -266,12 +265,11 @@
       gap: 8px;
     }
     canvas#raceCanvas {
-      max-height: 52vh;
+      max-height: 50vh;
       width: auto;
     }
-    .pad-btn {
-      padding: 16px 6px;
-      font-size: 15px;
+    .pad-btn.side-steer {
+      min-height: 104px;
     }
     .help-text { display: none; }
   }
@@ -299,9 +297,14 @@
   <div class="track-card">
     <canvas id="raceCanvas" width="420" height="520"></canvas>
 
-    <!-- 스마트폰 & 마우스 멀티터치 컨트롤 패드 -->
+    <!-- 좌(◀) | 중앙(▲/▼) | 우(▶) 3열 터치 컨트롤 패드 -->
     <div class="touch-pad">
-      <div class="pad-group pad-speed">
+      <div class="pad-btn side-steer" data-key="ArrowLeft">
+        <span>◀ 좌</span>
+        <small>왼쪽 이동</small>
+      </div>
+
+      <div class="pad-center-col">
         <div class="pad-btn" data-key="ArrowUp">
           <span>▲ 가속</span>
           <small>속도 증가</small>
@@ -311,15 +314,10 @@
           <small>브레이크</small>
         </div>
       </div>
-      <div class="pad-group pad-steer">
-        <div class="pad-btn" data-key="ArrowLeft">
-          <span>◀ 좌</span>
-          <small>왼쪽 이동</small>
-        </div>
-        <div class="pad-btn" data-key="ArrowRight">
-          <span>우 ▶</span>
-          <small>오른쪽 이동</small>
-        </div>
+
+      <div class="pad-btn side-steer" data-key="ArrowRight">
+        <span>우 ▶</span>
+        <small>오른쪽 이동</small>
       </div>
     </div>
   </div>
@@ -363,7 +361,7 @@
     <div class="help-text">
       <strong>PC 및 모바일 조작</strong><br>
       PC 키보드 방향키(← → ↑ ↓) 또는 하단 터치 패드를 사용하세요.<br>
-      모바일에서는 왼손으로 가속을 누른 채 오른손으로 좌우 이동이 동시에 가능합니다.
+      모바일에서는 양 끝 좌/우 버튼과 중앙 위/아래 속도 버튼을 동시에 조작할 수 있습니다.
     </div>
   </div>
 </div>
@@ -410,7 +408,7 @@ let oppState = { distance: 0, speed: 0, nx: 0.5, active: false };
 let obstacles = [];
 let spawnTimer = 0;
 
-// 멀티터치 포인터 바인딩 (왼손 가속 + 오른손 좌우 동시 입력 지원)
+// 멀티터치 포인터 바인딩
 const activePointers = new Map();
 document.querySelectorAll('.pad-btn').forEach(btn => {
   const keyName = btn.dataset.key;
@@ -428,7 +426,6 @@ document.querySelectorAll('.pad-btn').forEach(btn => {
     const info = activePointers.get(e.pointerId);
     activePointers.delete(e.pointerId);
 
-    // 같은 키를 누르고 있는 다른 손가락이 없을 때만 해제
     let stillPressed = false;
     activePointers.forEach(v => { if (v.keyName === info.keyName) stillPressed = true; });
     if (!stillPressed) {
@@ -690,91 +687,4 @@ function drawRivalGhost() {
     const label = `RIVAL ${diffM >= 0 ? '+' : ''}${Math.round(diffM)}m`;
 
     ctx.save();
-    ctx.fillStyle = 'rgba(220, 38, 38, 0.9)';
-    ctx.fillRect(oppX - 18, badgeY, car.w + 36, 20);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 10px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(label, oppX + car.w / 2, badgeY + 13);
-    ctx.restore();
-  }
-}
-
-function render() {
-  ctx.fillStyle = '#334155';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(ROAD_LEFT, 0, ROAD_WIDTH, canvas.height);
-
-  ctx.strokeStyle = '#94a3b8';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([24, 36]);
-  ctx.lineDashOffset = -stripeOffset;
-  for (let i = 1; i < LANE_COUNT; i++) {
-    const lx = ROAD_LEFT + i * LANE_WIDTH;
-    ctx.beginPath();
-    ctx.moveTo(lx, 0);
-    ctx.lineTo(lx, canvas.height);
-    ctx.stroke();
-  }
-  ctx.setLineDash([]);
-
-  drawRivalGhost();
-
-  obstacles.forEach(ob => {
-    drawMiniCar(ob.x, ob.y, ob.w, ob.h, ob.color, false);
-  });
-
-  if (car.invulnTimer <= 0 || Math.floor(car.invulnTimer * 16) % 2 === 0) {
-    drawMiniCar(car.x, car.y, car.w, car.h, '#3b82f6', true);
-  }
-}
-
-function updateUI() {
-  const myM = Math.floor(car.distance);
-  const oppM = Math.floor(oppState.distance);
-  document.getElementById('myDistText').innerText = `${myM}m / ${GOAL_METERS}m`;
-  document.getElementById('oppDistText').innerText = `${oppM}m / ${GOAL_METERS}m`;
-  document.getElementById('myBar').style.width = `${Math.min(100, (myM / GOAL_METERS) * 100)}%`;
-  document.getElementById('oppBar').style.width = `${Math.min(100, (oppM / GOAL_METERS) * 100)}%`;
-
-  document.getElementById('speedVal').innerText = Math.round(car.speed * 0.45);
-  document.getElementById('hitVal').innerText = car.hits;
-  document.getElementById('oppSpeedVal').innerText = oppState.speed;
-
-  const diff = myM - oppM;
-  document.getElementById('gapVal').innerText = diff >= 0 ? `+${diff}m 선두` : `${diff}m 뒤처짐`;
-}
-
-function endRace(won, desc) {
-  if (!isRacing) return;
-  isRacing = false;
-  document.getElementById('resultModal').style.display = 'flex';
-  document.getElementById('resTitle').innerText = isSolo ? '완주 성공' : (won ? 'VICTORY · 승리' : 'DEFEAT · 패배');
-  document.getElementById('resDesc').innerText = desc;
-}
-
-function loop(now) {
-  if (!isRacing) return;
-  const dt = Math.min(0.05, (now - lastTime) / 1000);
-  lastTime = now;
-  update(dt);
-  render();
-  requestAnimationFrame(loop);
-}
-
-document.addEventListener('keydown', e => {
-  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
-    e.preventDefault();
-  }
-  keys[e.key] = true;
-});
-document.addEventListener('keyup', e => {
-  keys[e.key] = false;
-});
-
-initPeer();
-render();
-</script>
-</body>
-</html>
+    ctx.fillStyle = 'rgba(220, 38, 38, 0.9
