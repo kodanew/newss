@@ -55,7 +55,7 @@
 
   .lobby {
     width: 100%;
-    max-width: 880px;
+    max-width: 900px;
     background: var(--white);
     border: 1px solid var(--border);
     border-top: none;
@@ -90,7 +90,7 @@
 
   .match-wrap {
     width: 100%;
-    max-width: 880px;
+    max-width: 900px;
     padding: 10px 12px;
     display: flex;
     flex-direction: column;
@@ -109,7 +109,7 @@
     align-items: center;
     gap: 12px;
   }
-  .team-box { font-size: 14px; font-weight: 800; }
+  .team-box { font-size: 13px; font-weight: 800; }
   .team-box.right { text-align: right; }
   .score-num { font-size: 22px; color: #60a5fa; margin: 0 6px; }
   .score-num.rival { color: #f87171; }
@@ -128,47 +128,82 @@
     max-width: 100%;
     height: auto;
     display: block;
+    touch-action: none;
   }
 
-  /* 모바일 & 마우스 패드 */
+  /* 하단: 좌측 Xbox 스타일 조그 스틱 + 우측 액션 버튼 */
   .controls-bar {
     width: 100%;
     max-width: 720px;
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    grid-template-columns: 150px 1fr;
+    gap: 16px;
+    align-items: center;
+    justify-items: center;
     touch-action: none;
+    padding: 4px 0;
   }
-  .dpad {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(2, 48px);
-    gap: 4px;
-  }
-  .pad-btn {
+
+  .xbox-stick-base {
+    width: 126px;
+    height: 126px;
+    border-radius: 50%;
     background: var(--navy);
-    color: var(--white);
-    border: 2px solid var(--navy);
-    font-weight: 800;
-    font-size: 13px;
+    border: 3px solid #334155;
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     touch-action: none;
   }
-  .pad-btn.active { background: var(--accent); border-color: var(--accent); }
+  .xbox-stick-ring {
+    width: 86px;
+    height: 86px;
+    border-radius: 50%;
+    border: 1px dashed rgba(255,255,255,0.22);
+    pointer-events: none;
+  }
+  .xbox-stick-knob {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid #ffffff;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
   .action-btns {
+    width: 100%;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    gap: 10px;
   }
-  .action-btns .pad-btn { min-height: 100px; flex-direction: column; gap: 3px; }
-  .action-btns small { font-size: 10px; color: #93c5fd; }
+  .pad-btn {
+    background: var(--navy);
+    color: var(--white);
+    border: 2px solid var(--navy);
+    min-height: 96px;
+    font-weight: 800;
+    font-size: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    touch-action: none;
+  }
+  .pad-btn.active { background: var(--accent); border-color: var(--accent); }
+  .pad-btn small { font-size: 10px; color: #93c5fd; }
 
   .help-note {
     font-size: 11px;
     color: #475569;
     text-align: center;
+    line-height: 1.45;
   }
 
   .modal-bg {
@@ -213,27 +248,25 @@
 <div class="match-wrap">
   <div class="scoreboard">
     <div class="team-box">
-      <span id="leftLabel">MY (좌측 골대 공격)</span>
+      <span>MY (좌측 골대 공격)</span>
       <span class="score-num" id="myScore">0</span>
     </div>
     <div class="clock-box" id="clockText">01:30</div>
     <div class="team-box right">
       <span class="score-num rival" id="oppScore">0</span>
-      <span id="rightLabel">RIVAL (우측 골대 공격)</span>
+      <span>RIVAL (우측 골대 공격)</span>
     </div>
   </div>
 
   <canvas id="soccerCanvas" width="720" height="420"></canvas>
 
   <div class="controls-bar">
-    <div class="dpad">
-      <div></div>
-      <div class="pad-btn" data-key="ArrowUp">▲</div>
-      <div></div>
-      <div class="pad-btn" data-key="ArrowLeft">◀</div>
-      <div class="pad-btn" data-key="ArrowDown">▼</div>
-      <div class="pad-btn" data-key="ArrowRight">▶</div>
+    <!-- 화면 왼쪽 Xbox 스타일 원형 조그 스틱 -->
+    <div class="xbox-stick-base" id="stickBase">
+      <div class="xbox-stick-ring"></div>
+      <div class="xbox-stick-knob" id="stickKnob"></div>
     </div>
+
     <div class="action-btns">
       <div class="pad-btn" id="shootBtn">
         <span>슛 / 패스</span>
@@ -247,7 +280,8 @@
   </div>
 
   <div class="help-note">
-    이동: 방향키(← ↑ ↓ →) · 슛/패스: Space/Z · 대시/태클: Shift/X (90초 동안 더 많은 골을 넣으면 승리)
+    키보드: 방향키(← ↑ ↓ →) 또는 WASD 동시 입력으로 대각선 이동 · Space/Z 슛 · Shift/X 대시<br>
+    터치: 왼쪽 원형 조그 스틱 드래그 또는 경기장 직접 터치(공 근처 탭 시 해당 방향으로 슛)
   </div>
 </div>
 
@@ -269,9 +303,12 @@ const GOAL_BOTTOM = 275;
 const GOAL_DEPTH = 28;
 
 const keys = {};
+let stickVec = { x: 0, y: 0 };       // 왼쪽 Xbox 조그 스틱 벡터 (-1 ~ 1)
+let fieldTarget = null;              // 경기장 직접 터치 이동 목표 { x, y }
+
 let isPlaying = false;
 let isSolo = false;
-let isHost = true; // 호스트는 좌측 진영(상대 골대=우측), 게스트는 화면상 우측 골대 공격 시 좌표 반전 처리
+let isHost = true;
 let timeLeft = MATCH_SECONDS;
 let myScore = 0, oppScore = 0;
 let lastTime = 0;
@@ -329,7 +366,6 @@ function bindConn() {
       rival.x = msg.x;
       rival.y = msg.y;
       rival.active = true;
-      // 호스트가 공과 점수 권위 보유, 게스트는 호스트의 공/점수 수신
       if (!isHost && msg.ball) {
         ball.x = msg.ball.x;
         ball.y = msg.ball.y;
@@ -385,6 +421,7 @@ function beginMatch(solo) {
   myScore = 0;
   oppScore = 0;
   goalBannerTimer = 0;
+  fieldTarget = null;
   rival.active = !solo;
   document.getElementById('endModal').style.display = 'none';
   resetPositions();
@@ -403,6 +440,7 @@ function resetPositions() {
   ball.y = canvas.height / 2;
   ball.vx = 0;
   ball.vy = 0;
+  fieldTarget = null;
 }
 
 function triggerDash() {
@@ -411,36 +449,38 @@ function triggerDash() {
   me.dashCooldown = 1.2;
 }
 
+function kickToward(targetX, targetY) {
+  const dx = targetX - ball.x;
+  const dy = targetY - ball.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const dirX = dx / len;
+  const dirY = dy / len;
+  const power = 480;
+
+  if (isHost || isSolo) {
+    applyKickImpulse(dirX, dirY, power);
+  } else if (conn && conn.open) {
+    conn.send({ type: 'KICK', bx: dirX, by: dirY, power });
+  }
+}
+
 function triggerShootOrPass() {
   if (!isPlaying) return;
-  const dx = ball.x - me.x;
-  const dy = ball.y - me.y;
-  const dist = Math.hypot(dx, dy);
-  if (dist <= me.r + ball.r + 18) {
-    const len = dist || 1;
-    // 이동 방향이 있으면 그쪽으로, 없으면 상대 골대 방향으로 슛
-    let dirX = dx / len;
-    let dirY = dy / len;
-    if (keys['ArrowLeft'] || keys['ArrowRight'] || keys['ArrowUp'] || keys['ArrowDown']) {
-      const ix = (keys['ArrowRight'] ? 1 : 0) - (keys['ArrowLeft'] ? 1 : 0);
-      const iy = (keys['ArrowDown'] ? 1 : 0) - (keys['ArrowUp'] ? 1 : 0);
-      const ilen = Math.hypot(ix, iy) || 1;
-      dirX = ix / ilen;
-      dirY = iy / ilen;
-    } else {
-      const targetGoalX = isHost ? canvas.width - 20 : 20;
-      const gdx = targetGoalX - ball.x;
-      const gdy = (canvas.height / 2) - ball.y;
-      const glen = Math.hypot(gdx, gdy) || 1;
-      dirX = gdx / glen;
-      dirY = gdy / glen;
-    }
+  const dist = Math.hypot(ball.x - me.x, ball.y - me.y);
+  if (dist <= me.r + ball.r + 22) {
+    // 키보드 또는 스틱 입력이 있으면 그 방향으로, 없으면 상대 골대 중앙으로 슛
+    const kx = (Math.abs(stickVec.x) > 0.15)
+      ? stickVec.x
+      : ((keys['ArrowRight'] || keys['KeyD']) ? 1 : 0) - ((keys['ArrowLeft'] || keys['KeyA']) ? 1 : 0);
+    const ky = (Math.abs(stickVec.y) > 0.15)
+      ? stickVec.y
+      : ((keys['ArrowDown'] || keys['KeyS']) ? 1 : 0) - ((keys['ArrowUp'] || keys['KeyW']) ? 1 : 0);
 
-    const power = 480;
-    if (isHost || isSolo) {
-      applyKickImpulse(dirX, dirY, power);
-    } else if (conn && conn.open) {
-      conn.send({ type: 'KICK', bx: dirX, by: dirY, power });
+    if (Math.hypot(kx, ky) > 0.1) {
+      kickToward(ball.x + kx * 120, ball.y + ky * 120);
+    } else {
+      const goalX = isHost ? canvas.width - 10 : 10;
+      kickToward(goalX, canvas.height / 2);
     }
   }
 }
@@ -450,6 +490,40 @@ function applyKickImpulse(dirX, dirY, power) {
   ball.vy = dirY * power;
 }
 
+function getMoveInputVector() {
+  // 1순위: 왼쪽 Xbox 원형 조그 스틱
+  if (Math.hypot(stickVec.x, stickVec.y) > 0.12) {
+    return { x: stickVec.x, y: stickVec.y };
+  }
+
+  // 2순위: 키보드 방향키 / WASD 대각선 조합
+  const right = (keys['ArrowRight'] || keys['KeyD']) ? 1 : 0;
+  const left = (keys['ArrowLeft'] || keys['KeyA']) ? 1 : 0;
+  const down = (keys['ArrowDown'] || keys['KeyS']) ? 1 : 0;
+  const up = (keys['ArrowUp'] || keys['KeyW']) ? 1 : 0;
+  const kx = right - left;
+  const ky = down - up;
+  if (kx !== 0 || ky !== 0) {
+    fieldTarget = null;
+    const len = Math.hypot(kx, ky) || 1;
+    return { x: kx / len, y: ky / len };
+  }
+
+  // 3순위: 경기장 직접 터치 목표 지점 이동
+  if (fieldTarget) {
+    const dx = fieldTarget.x - me.x;
+    const dy = fieldTarget.y - me.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 8) {
+      fieldTarget = null;
+      return { x: 0, y: 0 };
+    }
+    return { x: dx / dist, y: dy / dist };
+  }
+
+  return { x: 0, y: 0 };
+}
+
 function update(dt) {
   timeLeft = Math.max(0, timeLeft - dt);
   if (timeLeft <= 0) {
@@ -457,25 +531,25 @@ function update(dt) {
     return;
   }
 
-  if (goalBannerTimer > 0) {
-    goalBannerTimer -= dt;
-  }
-
+  if (goalBannerTimer > 0) goalBannerTimer -= dt;
   if (me.dashCooldown > 0) me.dashCooldown -= dt;
   if (me.dashTimer > 0) me.dashTimer -= dt;
 
-  const ix = (keys['ArrowRight'] ? 1 : 0) - (keys['ArrowLeft'] ? 1 : 0);
-  const iy = (keys['ArrowDown'] ? 1 : 0) - (keys['ArrowUp'] ? 1 : 0);
-  const ilen = Math.hypot(ix, iy) || 1;
-  const baseSpeed = me.dashTimer > 0 ? 390 : 210;
+  const mv = getMoveInputVector();
+  const baseSpeed = me.dashTimer > 0 ? 390 : 215;
 
-  me.vx = ix !== 0 ? (ix / ilen) * baseSpeed : me.vx * Math.pow(0.001, dt);
-  me.vy = iy !== 0 ? (iy / ilen) * baseSpeed : me.vy * Math.pow(0.001, dt);
+  if (Math.hypot(mv.x, mv.y) > 0.05) {
+    me.vx = mv.x * baseSpeed;
+    me.vy = mv.y * baseSpeed;
+  } else {
+    me.vx *= Math.pow(0.001, dt);
+    me.vy *= Math.pow(0.001, dt);
+  }
 
   me.x = Math.max(24 + me.r, Math.min(canvas.width - 24 - me.r, me.x + me.vx * dt));
   me.y = Math.max(24 + me.r, Math.min(canvas.height - 24 - me.r, me.y + me.vy * dt));
 
-  // 선수-공 접촉 밀어내기
+  // 선수-공 접촉
   const dx = ball.x - me.x;
   const dy = ball.y - me.y;
   const dist = Math.hypot(dx, dy);
@@ -485,25 +559,22 @@ function update(dt) {
     const ny = dy / dist;
     ball.x = me.x + nx * (minDist + 1);
     ball.y = me.y + ny * (minDist + 1);
-    const kickBoost = me.dashTimer > 0 ? 360 : 190;
+    const kickBoost = me.dashTimer > 0 ? 360 : 195;
     ball.vx = nx * kickBoost + me.vx * 0.6;
     ball.vy = ny * kickBoost + me.vy * 0.6;
   }
 
-  // 호스트 또는 연습 모드에서 공 물리 및 골 판정 처리
   if (isHost || isSolo) {
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
     ball.vx *= Math.pow(0.28, dt);
     ball.vy *= Math.pow(0.28, dt);
 
-    // 상하 터치라인 반사
     if (ball.y - ball.r < 24) { ball.y = 24 + ball.r; ball.vy = Math.abs(ball.vy) * 0.8; }
     if (ball.y + ball.r > canvas.height - 24) { ball.y = canvas.height - 24 - ball.r; ball.vy = -Math.abs(ball.vy) * 0.8; }
 
     const inGoalY = ball.y > GOAL_TOP && ball.y < GOAL_BOTTOM;
 
-    // 우측 골대 득점 (호스트 기준 상대 골대)
     if (inGoalY && ball.x + ball.r > canvas.width - 24) {
       if (isHost) myScore += 1;
       goalBannerText = 'GOAL! 좌측 득점!';
@@ -515,7 +586,6 @@ function update(dt) {
       ball.vx = -Math.abs(ball.vx) * 0.8;
     }
 
-    // 좌측 골대 득점 (호스트 기준 내 골대)
     if (inGoalY && ball.x - ball.r < 24) {
       if (isHost) oppScore += 1;
       goalBannerText = 'GOAL! 우측 득점!';
@@ -572,14 +642,12 @@ function updateScoreboard() {
 }
 
 function render() {
-  // 잔디 스트라이프
   const stripeW = (canvas.width - 48) / 10;
   for (let i = 0; i < 10; i++) {
     ctx.fillStyle = i % 2 === 0 ? '#166534' : '#15803d';
     ctx.fillRect(24 + i * stripeW, 24, stripeW, canvas.height - 48);
   }
 
-  // 터치라인 및 센터서클
   ctx.strokeStyle = 'rgba(255,255,255,0.85)';
   ctx.lineWidth = 2;
   ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
@@ -593,13 +661,21 @@ function render() {
   ctx.arc(canvas.width / 2, canvas.height / 2, 55, 0, Math.PI * 2);
   ctx.stroke();
 
-  // 좌우 골대
   ctx.fillStyle = 'rgba(255,255,255,0.22)';
   ctx.fillRect(24 - GOAL_DEPTH, GOAL_TOP, GOAL_DEPTH, GOAL_BOTTOM - GOAL_TOP);
   ctx.strokeRect(24 - GOAL_DEPTH, GOAL_TOP, GOAL_DEPTH, GOAL_BOTTOM - GOAL_TOP);
 
   ctx.fillRect(canvas.width - 24, GOAL_TOP, GOAL_DEPTH, GOAL_BOTTOM - GOAL_TOP);
   ctx.strokeRect(canvas.width - 24, GOAL_TOP, GOAL_DEPTH, GOAL_BOTTOM - GOAL_TOP);
+
+  // 경기장 직접 터치 목표 마커
+  if (fieldTarget) {
+    ctx.strokeStyle = 'rgba(147, 197, 253, 0.85)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(fieldTarget.x, fieldTarget.y, 10, 0, Math.PI * 2);
+    ctx.stroke();
+  }
 
   // 공
   ctx.fillStyle = '#ffffff';
@@ -649,43 +725,96 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
-// 키보드 입력
+// 키보드 대각선 + 액션 입력
 document.addEventListener('keydown', e => {
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
     e.preventDefault();
   }
-  keys[e.key] = true;
-  if (e.code === 'Space' || e.key.toLowerCase() === 'z') triggerShootOrPass();
-  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.key.toLowerCase() === 'x') triggerDash();
+  keys[e.code] = true;
+  if (e.code === 'Space' || e.code === 'KeyZ') triggerShootOrPass();
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyX') triggerDash();
 });
 document.addEventListener('keyup', e => {
-  keys[e.key] = false;
+  keys[e.code] = false;
 });
 
-// 모바일 방향 패드 멀티터치
-const activePointers = new Map();
-document.querySelectorAll('.dpad .pad-btn').forEach(btn => {
-  const keyName = btn.dataset.key;
-  btn.addEventListener('pointerdown', e => {
-    e.preventDefault();
-    btn.setPointerCapture(e.pointerId);
-    activePointers.set(e.pointerId, { keyName, btn });
-    keys[keyName] = true;
-    btn.classList.add('active');
-  });
-  const release = e => {
-    if (!activePointers.has(e.pointerId)) return;
-    const info = activePointers.get(e.pointerId);
-    activePointers.delete(e.pointerId);
-    let held = false;
-    activePointers.forEach(v => { if (v.keyName === info.keyName) held = true; });
-    if (!held) {
-      keys[info.keyName] = false;
-      info.btn.classList.remove('active');
-    }
+// 왼쪽 Xbox 스타일 원형 조그 스틱 제어
+const stickBase = document.getElementById('stickBase');
+const stickKnob = document.getElementById('stickKnob');
+let stickPointerId = null;
+
+function updateStickFromClient(clientX, clientY) {
+  const rect = stickBase.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const maxRadius = rect.width / 2 - 22;
+
+  let dx = clientX - cx;
+  let dy = clientY - cy;
+  const dist = Math.hypot(dx, dy);
+
+  if (dist > maxRadius) {
+    dx = (dx / dist) * maxRadius;
+    dy = (dy / dist) * maxRadius;
+  }
+
+  stickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  stickVec.x = dx / maxRadius;
+  stickVec.y = dy / maxRadius;
+  fieldTarget = null;
+}
+
+function resetStick() {
+  stickPointerId = null;
+  stickVec.x = 0;
+  stickVec.y = 0;
+  stickKnob.style.transform = 'translate(-50%, -50%)';
+}
+
+stickBase.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  stickBase.setPointerCapture(e.pointerId);
+  stickPointerId = e.pointerId;
+  updateStickFromClient(e.clientX, e.clientY);
+});
+stickBase.addEventListener('pointermove', e => {
+  if (e.pointerId !== stickPointerId) return;
+  updateStickFromClient(e.clientX, e.clientY);
+});
+stickBase.addEventListener('pointerup', e => {
+  if (e.pointerId === stickPointerId) resetStick();
+});
+stickBase.addEventListener('pointercancel', e => {
+  if (e.pointerId === stickPointerId) resetStick();
+});
+
+// 경기장 직접 터치(이동 및 공 근처 슛)
+function canvasCoords(e) {
+  const rect = canvas.getBoundingClientRect();
+  const sx = canvas.width / rect.width;
+  const sy = canvas.height / rect.height;
+  return {
+    x: (e.clientX - rect.left) * sx,
+    y: (e.clientY - rect.top) * sy
   };
-  btn.addEventListener('pointerup', release);
-  btn.addEventListener('pointercancel', release);
+}
+
+canvas.addEventListener('pointerdown', e => {
+  if (!isPlaying) return;
+  const pt = canvasCoords(e);
+  const distToBall = Math.hypot(ball.x - me.x, ball.y - me.y);
+  if (distToBall <= me.r + ball.r + 24) {
+    kickToward(pt.x, pt.y);
+  } else {
+    fieldTarget = pt;
+  }
+});
+
+canvas.addEventListener('pointermove', e => {
+  if (!isPlaying || e.buttons === 0 && e.pointerType === 'mouse') return;
+  if (e.pointerType === 'touch' || (e.buttons & 1) === 1) {
+    fieldTarget = canvasCoords(e);
+  }
 });
 
 document.getElementById('shootBtn').addEventListener('pointerdown', e => {
