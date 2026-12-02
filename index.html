@@ -17,30 +17,40 @@
     --danger: #dc2626;
     --road: #1e293b;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-  body {
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  html, body {
     font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
     background: var(--bg);
     color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    min-height: 100vh;
   }
   header {
     width: 100%;
     background: var(--navy);
     color: var(--white);
-    padding: 12px 20px;
+    padding: 10px 16px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     border-bottom: 3px solid var(--accent);
   }
-  header h1 { font-size: 17px; font-weight: 800; letter-spacing: 0.5px; }
+  header h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.5px; }
   .badge {
-    font-size: 12px;
-    padding: 4px 10px;
+    font-size: 11px;
+    padding: 4px 8px;
     background: var(--navy-light);
     border: 1px solid rgba(255,255,255,0.25);
   }
@@ -51,27 +61,27 @@
     background: var(--white);
     border: 1px solid var(--border);
     border-top: none;
-    padding: 10px 16px;
+    padding: 8px 12px;
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
     justify-content: space-between;
     align-items: center;
   }
-  .invite-box { display: flex; gap: 6px; flex: 1; min-width: 240px; }
+  .invite-box { display: flex; gap: 6px; flex: 1; min-width: 220px; }
   .invite-box input {
     flex: 1;
-    padding: 8px 10px;
+    padding: 7px 9px;
     border: 1px solid var(--border);
     background: #f8fafc;
     font-size: 12px;
   }
   button {
-    padding: 8px 14px;
+    padding: 8px 12px;
     border: 1px solid var(--navy);
     background: var(--navy);
     color: var(--white);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
     cursor: pointer;
   }
@@ -83,16 +93,16 @@
   .race-container {
     width: 100%;
     max-width: 920px;
-    padding: 14px;
+    padding: 10px 12px;
     display: grid;
     grid-template-columns: 1fr 280px;
-    gap: 14px;
+    gap: 12px;
     align-items: start;
   }
   .track-card {
     background: var(--white);
     border: 1px solid var(--border);
-    padding: 12px;
+    padding: 8px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -102,15 +112,66 @@
     border: 2px solid var(--navy);
     display: block;
     max-width: 100%;
+    height: auto;
+  }
+
+  /* 모바일 & 터치 컨트롤 패드 */
+  .touch-pad {
+    width: 100%;
+    max-width: 420px;
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 10px;
+    touch-action: none;
+  }
+  .pad-group {
+    display: grid;
+    gap: 6px;
+  }
+  .pad-speed {
+    grid-template-rows: 1fr 1fr;
+  }
+  .pad-steer {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pad-btn {
+    background: var(--navy);
+    color: var(--white);
+    border: 2px solid var(--navy);
+    padding: 14px 8px;
+    font-size: 14px;
+    font-weight: 800;
+    text-align: center;
+    touch-action: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .pad-btn small {
+    font-size: 10px;
+    font-weight: 600;
+    color: #93c5fd;
+  }
+  .pad-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    transform: translateY(1px);
+  }
+  .pad-btn.brake.active {
+    background: var(--danger);
+    border-color: var(--danger);
   }
 
   .side-panel {
     background: var(--white);
     border: 1px solid var(--border);
-    padding: 14px;
+    padding: 12px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
   .panel-title {
     font-size: 13px;
@@ -119,20 +180,25 @@
     padding-bottom: 6px;
     border-bottom: 2px solid var(--navy);
   }
+  .stat-row-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
   .stat-box {
     background: #f8fafc;
     border: 1px solid var(--border);
-    padding: 8px 10px;
-    font-size: 12px;
+    padding: 8px;
+    font-size: 11px;
   }
-  .stat-box strong { font-size: 15px; color: var(--navy); }
+  .stat-box strong { font-size: 14px; color: var(--navy); }
 
   .progress-wrap {
     background: #e2e8f0;
     border: 1px solid #94a3b8;
     padding: 8px;
   }
-  .progress-row { margin-bottom: 8px; }
+  .progress-row { margin-bottom: 6px; }
   .progress-row:last-child { margin-bottom: 0; }
   .progress-label {
     display: flex;
@@ -143,7 +209,7 @@
   }
   .bar-bg {
     width: 100%;
-    height: 12px;
+    height: 10px;
     background: #cbd5e1;
   }
   .bar-my { height: 100%; width: 0%; background: var(--accent); transition: width 0.1s; }
@@ -167,7 +233,7 @@
   .help-text {
     font-size: 11px;
     color: #475569;
-    line-height: 1.5;
+    line-height: 1.45;
     background: #f1f5f9;
     padding: 8px;
     border: 1px solid var(--border);
@@ -194,14 +260,27 @@
   .modal-box p { font-size: 13px; color: #475569; margin-bottom: 16px; }
 
   @media (max-width: 780px) {
-    .race-container { grid-template-columns: 1fr; }
+    .race-container {
+      grid-template-columns: 1fr;
+      padding: 8px;
+      gap: 8px;
+    }
+    canvas#raceCanvas {
+      max-height: 52vh;
+      width: auto;
+    }
+    .pad-btn {
+      padding: 16px 6px;
+      font-size: 15px;
+    }
+    .help-text { display: none; }
   }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>MINI CAR 1:1 RACE · 실시간 속도 대결</h1>
+  <h1>MINI CAR 1:1 RACE · 실시간 대결</h1>
   <div class="badge" id="connBadge">연결 대기 중</div>
 </header>
 
@@ -218,7 +297,31 @@
 
 <div class="race-container">
   <div class="track-card">
-    <canvas id="raceCanvas" width="420" height="540"></canvas>
+    <canvas id="raceCanvas" width="420" height="520"></canvas>
+
+    <!-- 스마트폰 & 마우스 멀티터치 컨트롤 패드 -->
+    <div class="touch-pad">
+      <div class="pad-group pad-speed">
+        <div class="pad-btn" data-key="ArrowUp">
+          <span>▲ 가속</span>
+          <small>속도 증가</small>
+        </div>
+        <div class="pad-btn brake" data-key="ArrowDown">
+          <span>▼ 감속</span>
+          <small>브레이크</small>
+        </div>
+      </div>
+      <div class="pad-group pad-steer">
+        <div class="pad-btn" data-key="ArrowLeft">
+          <span>◀ 좌</span>
+          <small>왼쪽 이동</small>
+        </div>
+        <div class="pad-btn" data-key="ArrowRight">
+          <span>우 ▶</span>
+          <small>오른쪽 이동</small>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="side-panel">
@@ -246,21 +349,21 @@
       </div>
     </div>
 
-    <div class="stat-box">
-      <div>현재 속도: <strong id="speedVal">0</strong> km/h</div>
-      <div style="margin-top:4px;">방해 차량 충돌: <strong id="hitVal">0</strong>회</div>
-    </div>
-
-    <div class="stat-box">
-      <div>상대 속도: <strong id="oppSpeedVal">0</strong> km/h</div>
-      <div style="margin-top:4px;">순위 격차: <strong id="gapVal">0m</strong></div>
+    <div class="stat-row-grid">
+      <div class="stat-box">
+        <div>내 속도: <strong id="speedVal">0</strong> km/h</div>
+        <div style="margin-top:4px;">차량 충돌: <strong id="hitVal">0</strong>회</div>
+      </div>
+      <div class="stat-box">
+        <div>상대 속도: <strong id="oppSpeedVal">0</strong> km/h</div>
+        <div style="margin-top:4px;">거리 격차: <strong id="gapVal">0m</strong></div>
+      </div>
     </div>
 
     <div class="help-text">
-      <strong>조작법</strong><br>
-      ← / → : 부드러운 좌우 차선/위치 이동<br>
-      ↑ / ↓ : 가속 / 감속 (속도 조절)<br>
-      트랙 위 붉은 고스트 미니카로 상대 위치가 실시간 표시됩니다.
+      <strong>PC 및 모바일 조작</strong><br>
+      PC 키보드 방향키(← → ↑ ↓) 또는 하단 터치 패드를 사용하세요.<br>
+      모바일에서는 왼손으로 가속을 누른 채 오른손으로 좌우 이동이 동시에 가능합니다.
     </div>
   </div>
 </div>
@@ -275,7 +378,7 @@
 
 <script>
 const GOAL_METERS = 1500;
-const VISIBLE_RANGE_M = 110; // 트랙 캔버스에서 상대 상대거리(±110m)를 화면 높이로 매핑
+const VISIBLE_RANGE_M = 110;
 const canvas = document.getElementById('raceCanvas');
 const ctx = canvas.getContext('2d');
 
@@ -293,7 +396,7 @@ let stripeOffset = 0;
 
 const car = {
   x: ROAD_LEFT + ROAD_WIDTH / 2 - 16,
-  y: canvas.height - 115,
+  y: canvas.height - 110,
   vx: 0,
   speed: 240,
   w: 32,
@@ -303,10 +406,41 @@ const car = {
   invulnTimer: 0
 };
 
-// 상대 미니카 실시간 수신 상태 (nx: 0~1 도로 가로 비율)
 let oppState = { distance: 0, speed: 0, nx: 0.5, active: false };
 let obstacles = [];
 let spawnTimer = 0;
+
+// 멀티터치 포인터 바인딩 (왼손 가속 + 오른손 좌우 동시 입력 지원)
+const activePointers = new Map();
+document.querySelectorAll('.pad-btn').forEach(btn => {
+  const keyName = btn.dataset.key;
+
+  const press = (e) => {
+    e.preventDefault();
+    btn.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { keyName, btn });
+    keys[keyName] = true;
+    btn.classList.add('active');
+  };
+
+  const release = (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    const info = activePointers.get(e.pointerId);
+    activePointers.delete(e.pointerId);
+
+    // 같은 키를 누르고 있는 다른 손가락이 없을 때만 해제
+    let stillPressed = false;
+    activePointers.forEach(v => { if (v.keyName === info.keyName) stillPressed = true; });
+    if (!stillPressed) {
+      keys[info.keyName] = false;
+      info.btn.classList.remove('active');
+    }
+  };
+
+  btn.addEventListener('pointerdown', press);
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+});
 
 // PeerJS P2P
 let peer = null, conn = null;
@@ -396,7 +530,7 @@ function beginRace(solo) {
   isSolo = solo;
   isRacing = true;
   car.x = ROAD_LEFT + ROAD_WIDTH / 2 - car.w / 2;
-  car.y = canvas.height - 115;
+  car.y = canvas.height - 110;
   car.vx = 0;
   car.speed = 260;
   car.distance = 0;
@@ -527,12 +661,11 @@ function drawMiniCar(x, y, w, h, bodyColor, isMine) {
 function drawRivalGhost() {
   if (isSolo || !oppState.active) return;
 
-  const diffM = oppState.distance - car.distance; // +면 상대가 앞섬, -면 내가 앞섬
+  const diffM = oppState.distance - car.distance;
   const oppX = ROAD_LEFT + oppState.nx * (ROAD_WIDTH - car.w);
   const pxPerMeter = (canvas.height * 0.75) / VISIBLE_RANGE_M;
   const rawY = car.y - diffM * pxPerMeter;
 
-  // 시야 범위 안에 있으면 트랙 위에 고스트 미니카 렌더링
   if (rawY >= -car.h && rawY <= canvas.height + 10) {
     ctx.save();
     ctx.globalAlpha = 0.55;
@@ -552,7 +685,6 @@ function drawRivalGhost() {
     ctx.fillText('RIVAL', oppX + car.w / 2, rawY - 4);
     ctx.restore();
   } else {
-    // 시야 밖일 때 상단/하단 엣지에 상대 거리 표시 뱃지 출력
     const isAhead = diffM > 0;
     const badgeY = isAhead ? 12 : canvas.height - 32;
     const label = `RIVAL ${diffM >= 0 ? '+' : ''}${Math.round(diffM)}m`;
@@ -587,15 +719,12 @@ function render() {
   }
   ctx.setLineDash([]);
 
-  // 상대 고스트 미니카 위치 표시
   drawRivalGhost();
 
-  // 방해 미니카 그리기
   obstacles.forEach(ob => {
     drawMiniCar(ob.x, ob.y, ob.w, ob.h, ob.color, false);
   });
 
-  // 내 미니카 그리기
   if (car.invulnTimer <= 0 || Math.floor(car.invulnTimer * 16) % 2 === 0) {
     drawMiniCar(car.x, car.y, car.w, car.h, '#3b82f6', true);
   }
