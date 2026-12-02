@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>MINI CAR 1:1 RACE | 실시간 속도 대결</title>
+<title>MINI CAR 1:1 RACE · 실시간 속도 대결</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   :root {
@@ -149,6 +149,21 @@
   .bar-my { height: 100%; width: 0%; background: var(--accent); transition: width 0.1s; }
   .bar-opp { height: 100%; width: 0%; background: var(--danger); transition: width 0.1s; }
 
+  .legend-row {
+    display: flex;
+    gap: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #334155;
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+
   .help-text {
     font-size: 11px;
     color: #475569;
@@ -209,6 +224,11 @@
   <div class="side-panel">
     <div class="panel-title">실시간 레이스 현황 (목표 1,500m)</div>
 
+    <div class="legend-row">
+      <span><i class="legend-dot" style="background:#3b82f6;"></i>내 미니카</span>
+      <span><i class="legend-dot" style="background:rgba(239,68,68,0.65); border:1px dashed #ef4444;"></i>상대 고스트</span>
+    </div>
+
     <div class="progress-wrap">
       <div class="progress-row">
         <div class="progress-label">
@@ -240,7 +260,7 @@
       <strong>조작법</strong><br>
       ← / → : 부드러운 좌우 차선/위치 이동<br>
       ↑ / ↓ : 가속 / 감속 (속도 조절)<br>
-      방해 차량을 피해 먼저 1,500m에 도달하세요.
+      트랙 위 붉은 고스트 미니카로 상대 위치가 실시간 표시됩니다.
     </div>
   </div>
 </div>
@@ -255,6 +275,7 @@
 
 <script>
 const GOAL_METERS = 1500;
+const VISIBLE_RANGE_M = 110; // 트랙 캔버스에서 상대 상대거리(±110m)를 화면 높이로 매핑
 const canvas = document.getElementById('raceCanvas');
 const ctx = canvas.getContext('2d');
 
@@ -270,12 +291,11 @@ let isSolo = false;
 let lastTime = 0;
 let stripeOffset = 0;
 
-// 내 미니카 상태 (부드러운 좌우 이동 + 상하 속도 제어)
 const car = {
   x: ROAD_LEFT + ROAD_WIDTH / 2 - 16,
-  y: canvas.height - 105,
-  vx: 0,           // 횡방향 속도
-  speed: 240,      // 종방향 주행 속도 (px/s 기준 환산)
+  y: canvas.height - 115,
+  vx: 0,
+  speed: 240,
   w: 32,
   h: 54,
   distance: 0,
@@ -283,7 +303,8 @@ const car = {
   invulnTimer: 0
 };
 
-let oppState = { distance: 0, speed: 0 };
+// 상대 미니카 실시간 수신 상태 (nx: 0~1 도로 가로 비율)
+let oppState = { distance: 0, speed: 0, nx: 0.5, active: false };
 let obstacles = [];
 let spawnTimer = 0;
 
@@ -331,6 +352,8 @@ function bindConn() {
     } else if (msg.type === 'POS') {
       oppState.distance = msg.distance;
       oppState.speed = msg.speed;
+      oppState.nx = typeof msg.nx === 'number' ? msg.nx : 0.5;
+      oppState.active = true;
       updateUI();
     } else if (msg.type === 'FINISH') {
       endRace(false, '상대방이 먼저 1,500m 결승선을 통과했습니다.');
@@ -340,6 +363,7 @@ function bindConn() {
   conn.on('close', () => {
     setBadge('상대 연결 종료');
     document.getElementById('startBtn').disabled = true;
+    oppState.active = false;
     isRacing = false;
   });
 }
@@ -372,13 +396,13 @@ function beginRace(solo) {
   isSolo = solo;
   isRacing = true;
   car.x = ROAD_LEFT + ROAD_WIDTH / 2 - car.w / 2;
-  car.y = canvas.height - 105;
+  car.y = canvas.height - 115;
   car.vx = 0;
   car.speed = 260;
   car.distance = 0;
   car.hits = 0;
   car.invulnTimer = 0;
-  oppState = { distance: 0, speed: 0 };
+  oppState = { distance: 0, speed: 0, nx: 0.5, active: !solo };
   obstacles = [];
   spawnTimer = 0;
   document.getElementById('resultModal').style.display = 'none';
@@ -389,10 +413,10 @@ function beginRace(solo) {
 function spawnObstacle() {
   const lane = Math.floor(Math.random() * LANE_COUNT);
   const w = 32;
-  const h = Math.random() < 0.25 ? 74 : 52; // 일반 미니카 또는 긴 방해 차량
+  const h = Math.random() < 0.25 ? 74 : 52;
   const x = ROAD_LEFT + lane * LANE_WIDTH + (LANE_WIDTH - w) / 2;
   const relSpeed = 80 + Math.random() * 110;
-  const colors = ['#ef4444', '#f59e0b', '#10b981', '#a855f7', '#ec4899'];
+  const colors = ['#f59e0b', '#10b981', '#a855f7', '#ec4899', '#64748b'];
   const color = colors[Math.floor(Math.random() * colors.length)];
 
   obstacles.push({
@@ -404,23 +428,21 @@ function spawnObstacle() {
 }
 
 function update(dt) {
-  // 상하 속도 제어 (↑ 가속, ↓ 감속)
   const accelRate = 260;
   const minSpeed = 120;
   const maxSpeed = 540;
 
   if (keys['ArrowUp']) car.speed += accelRate * dt;
   else if (keys['ArrowDown']) car.speed -= accelRate * 1.2 * dt;
-  else car.speed += (260 - car.speed) * 2.5 * dt; // 기본 크루즈 속도로 자연 복귀
+  else car.speed += (260 - car.speed) * 2.5 * dt;
 
   car.speed = Math.max(minSpeed, Math.min(maxSpeed, car.speed));
 
-  // 좌우 부드러운 변환 (목표 횡속도 + 관성 감쇠)
   const targetVx = (keys['ArrowLeft'] ? -280 : 0) + (keys['ArrowRight'] ? 280 : 0);
   if (targetVx !== 0) {
     car.vx += (targetVx - car.vx) * 12 * dt;
   } else {
-    car.vx *= Math.pow(0.0015, dt); // 손을 떼면 부드럽게 감속
+    car.vx *= Math.pow(0.0015, dt);
     if (Math.abs(car.vx) < 2) car.vx = 0;
   }
 
@@ -428,13 +450,11 @@ function update(dt) {
   if (car.x < ROAD_LEFT + 4) { car.x = ROAD_LEFT + 4; car.vx = 0; }
   if (car.x + car.w > ROAD_RIGHT - 4) { car.x = ROAD_RIGHT - 4 - car.w; car.vx = 0; }
 
-  // 주행 거리 누적 (1초당 약 speed * 0.08 m 전진)
   car.distance += car.speed * 0.08 * dt;
   stripeOffset = (stripeOffset + car.speed * dt) % 60;
 
   if (car.invulnTimer > 0) car.invulnTimer -= dt;
 
-  // 방해 차량 생성 및 이동
   spawnTimer -= dt;
   if (spawnTimer <= 0) {
     spawnObstacle();
@@ -447,7 +467,6 @@ function update(dt) {
     ob.x += ob.driftVx * dt;
     if (ob.x < ROAD_LEFT + 4 || ob.x + ob.w > ROAD_RIGHT - 4) ob.driftVx *= -1;
 
-    // 충돌 판정
     const hit =
       car.x < ob.x + ob.w - 3 &&
       car.x + car.w > ob.x + 3 &&
@@ -468,16 +487,16 @@ function update(dt) {
     }
   }
 
-  // 상대방에게 위치/속도 전송
   if (!isSolo && conn && conn.open) {
+    const nx = (car.x - ROAD_LEFT) / Math.max(1, (ROAD_WIDTH - car.w));
     conn.send({
       type: 'POS',
       distance: Math.floor(car.distance),
-      speed: Math.round(car.speed * 0.45)
+      speed: Math.round(car.speed * 0.45),
+      nx: Math.max(0, Math.min(1, nx))
     });
   }
 
-  // 완주 판정
   if (car.distance >= GOAL_METERS) {
     car.distance = GOAL_METERS;
     if (!isSolo && conn && conn.open) conn.send({ type: 'FINISH' });
@@ -488,15 +507,12 @@ function update(dt) {
 }
 
 function drawMiniCar(x, y, w, h, bodyColor, isMine) {
-  // 차체
   ctx.fillStyle = bodyColor;
   ctx.fillRect(x, y, w, h);
 
-  // 앞유리/루프 디테일
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(x + 5, y + 10, w - 10, h - 22);
 
-  // 헤드라이트
   ctx.fillStyle = '#fef08a';
   ctx.fillRect(x + 3, y, 6, 4);
   ctx.fillRect(x + w - 9, y, 6, 4);
@@ -508,14 +524,56 @@ function drawMiniCar(x, y, w, h, bodyColor, isMine) {
   }
 }
 
+function drawRivalGhost() {
+  if (isSolo || !oppState.active) return;
+
+  const diffM = oppState.distance - car.distance; // +면 상대가 앞섬, -면 내가 앞섬
+  const oppX = ROAD_LEFT + oppState.nx * (ROAD_WIDTH - car.w);
+  const pxPerMeter = (canvas.height * 0.75) / VISIBLE_RANGE_M;
+  const rawY = car.y - diffM * pxPerMeter;
+
+  // 시야 범위 안에 있으면 트랙 위에 고스트 미니카 렌더링
+  if (rawY >= -car.h && rawY <= canvas.height + 10) {
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(oppX, rawY, car.w, car.h);
+
+    ctx.strokeStyle = '#fca5a5';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    ctx.strokeRect(oppX, rawY, car.w, car.h);
+    ctx.setLineDash([]);
+
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('RIVAL', oppX + car.w / 2, rawY - 4);
+    ctx.restore();
+  } else {
+    // 시야 밖일 때 상단/하단 엣지에 상대 거리 표시 뱃지 출력
+    const isAhead = diffM > 0;
+    const badgeY = isAhead ? 12 : canvas.height - 32;
+    const label = `RIVAL ${diffM >= 0 ? '+' : ''}${Math.round(diffM)}m`;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(220, 38, 38, 0.9)';
+    ctx.fillRect(oppX - 18, badgeY, car.w + 36, 20);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, oppX + car.w / 2, badgeY + 13);
+    ctx.restore();
+  }
+}
+
 function render() {
-  // 도로 배경 및 갓길
   ctx.fillStyle = '#334155';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = '#1e293b';
   ctx.fillRect(ROAD_LEFT, 0, ROAD_WIDTH, canvas.height);
 
-  // 차선 구분선
   ctx.strokeStyle = '#94a3b8';
   ctx.lineWidth = 2;
   ctx.setLineDash([24, 36]);
@@ -529,12 +587,15 @@ function render() {
   }
   ctx.setLineDash([]);
 
+  // 상대 고스트 미니카 위치 표시
+  drawRivalGhost();
+
   // 방해 미니카 그리기
   obstacles.forEach(ob => {
     drawMiniCar(ob.x, ob.y, ob.w, ob.h, ob.color, false);
   });
 
-  // 내 미니카 그리기 (충돌 직후 깜빡임)
+  // 내 미니카 그리기
   if (car.invulnTimer <= 0 || Math.floor(car.invulnTimer * 16) % 2 === 0) {
     drawMiniCar(car.x, car.y, car.w, car.h, '#3b82f6', true);
   }
