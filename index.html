@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>MINI CAR 1:1 RACE · 실시간 속도 대결</title>
+<title>2D SOCCER 1:1 · 실시간 축구 대결</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   :root {
@@ -15,7 +15,8 @@
     --text: #0f172a;
     --accent: #2563eb;
     --danger: #dc2626;
-    --road: #1e293b;
+    --pitch: #166534;
+    --pitch-dark: #15803d;
   }
   * {
     box-sizing: border-box;
@@ -32,11 +33,8 @@
     min-height: 100vh;
     overflow-x: hidden;
   }
-  body {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
+  body { display: flex; flex-direction: column; align-items: center; }
+
   header {
     width: 100%;
     background: var(--navy);
@@ -47,7 +45,7 @@
     align-items: center;
     border-bottom: 3px solid var(--accent);
   }
-  header h1 { font-size: 16px; font-weight: 800; letter-spacing: 0.5px; }
+  header h1 { font-size: 16px; font-weight: 800; }
   .badge {
     font-size: 11px;
     padding: 4px 8px;
@@ -57,7 +55,7 @@
 
   .lobby {
     width: 100%;
-    max-width: 920px;
+    max-width: 880px;
     background: var(--white);
     border: 1px solid var(--border);
     border-top: none;
@@ -90,152 +88,87 @@
   .btn-accent { background: var(--accent); border-color: var(--accent); }
   .btn-outline { background: var(--white); color: var(--navy); }
 
-  .race-container {
+  .match-wrap {
     width: 100%;
-    max-width: 920px;
+    max-width: 880px;
     padding: 10px 12px;
-    display: grid;
-    grid-template-columns: 1fr 280px;
-    gap: 12px;
-    align-items: start;
-  }
-  .track-card {
-    background: var(--white);
-    border: 1px solid var(--border);
-    padding: 8px;
     display: flex;
     flex-direction: column;
     align-items: center;
-  }
-  canvas#raceCanvas {
-    background: var(--road);
-    border: 2px solid var(--navy);
-    display: block;
-    max-width: 100%;
-    height: auto;
+    gap: 10px;
   }
 
-  /* 3열 터치 컨트롤 패드: 좌(좌측) | 상·하(중앙) | 우(우측) */
-  .touch-pad {
+  .scoreboard {
     width: 100%;
-    max-width: 420px;
-    margin-top: 10px;
+    background: var(--navy);
+    color: var(--white);
+    border: 1px solid var(--border);
+    padding: 10px 16px;
     display: grid;
-    grid-template-columns: 1fr 1.15fr 1fr;
-    gap: 8px;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+  }
+  .team-box { font-size: 14px; font-weight: 800; }
+  .team-box.right { text-align: right; }
+  .score-num { font-size: 22px; color: #60a5fa; margin: 0 6px; }
+  .score-num.rival { color: #f87171; }
+  .clock-box {
+    background: var(--navy-light);
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 6px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    text-align: center;
+  }
+
+  canvas#soccerCanvas {
+    background: var(--pitch);
+    border: 3px solid var(--navy);
+    max-width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* 모바일 & 마우스 패드 */
+  .controls-bar {
+    width: 100%;
+    max-width: 720px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
     touch-action: none;
   }
-  .pad-center-col {
+  .dpad {
     display: grid;
-    grid-template-rows: 1fr 1fr;
-    gap: 6px;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(2, 48px);
+    gap: 4px;
   }
   .pad-btn {
     background: var(--navy);
     color: var(--white);
     border: 2px solid var(--navy);
-    padding: 12px 6px;
-    font-size: 15px;
     font-weight: 800;
-    text-align: center;
-    touch-action: none;
+    font-size: 13px;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    touch-action: none;
   }
-  .pad-btn.side-steer {
-    min-height: 92px;
-    font-size: 16px;
-  }
-  .pad-btn small {
-    font-size: 10px;
-    font-weight: 600;
-    color: #93c5fd;
-  }
-  .pad-btn.active {
-    background: var(--accent);
-    border-color: var(--accent);
-    transform: translateY(1px);
-  }
-  .pad-btn.brake.active {
-    background: var(--danger);
-    border-color: var(--danger);
-  }
-
-  .side-panel {
-    background: var(--white);
-    border: 1px solid var(--border);
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .panel-title {
-    font-size: 13px;
-    font-weight: 800;
-    color: var(--navy);
-    padding-bottom: 6px;
-    border-bottom: 2px solid var(--navy);
-  }
-  .stat-row-grid {
+  .pad-btn.active { background: var(--accent); border-color: var(--accent); }
+  .action-btns {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
-  .stat-box {
-    background: #f8fafc;
-    border: 1px solid var(--border);
-    padding: 8px;
-    font-size: 11px;
-  }
-  .stat-box strong { font-size: 14px; color: var(--navy); }
+  .action-btns .pad-btn { min-height: 100px; flex-direction: column; gap: 3px; }
+  .action-btns small { font-size: 10px; color: #93c5fd; }
 
-  .progress-wrap {
-    background: #e2e8f0;
-    border: 1px solid #94a3b8;
-    padding: 8px;
-  }
-  .progress-row { margin-bottom: 6px; }
-  .progress-row:last-child { margin-bottom: 0; }
-  .progress-label {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    font-weight: 700;
-    margin-bottom: 3px;
-  }
-  .bar-bg {
-    width: 100%;
-    height: 10px;
-    background: #cbd5e1;
-  }
-  .bar-my { height: 100%; width: 0%; background: var(--accent); transition: width 0.1s; }
-  .bar-opp { height: 100%; width: 0%; background: var(--danger); transition: width 0.1s; }
-
-  .legend-row {
-    display: flex;
-    gap: 12px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #334155;
-  }
-  .legend-dot {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    margin-right: 4px;
-    vertical-align: middle;
-  }
-
-  .help-text {
+  .help-note {
     font-size: 11px;
     color: #475569;
-    line-height: 1.45;
-    background: #f1f5f9;
-    padding: 8px;
-    border: 1px solid var(--border);
+    text-align: center;
   }
 
   .modal-bg {
@@ -257,28 +190,12 @@
   }
   .modal-box h2 { font-size: 24px; margin-bottom: 8px; }
   .modal-box p { font-size: 13px; color: #475569; margin-bottom: 16px; }
-
-  @media (max-width: 780px) {
-    .race-container {
-      grid-template-columns: 1fr;
-      padding: 8px;
-      gap: 8px;
-    }
-    canvas#raceCanvas {
-      max-height: 50vh;
-      width: auto;
-    }
-    .pad-btn.side-steer {
-      min-height: 104px;
-    }
-    .help-text { display: none; }
-  }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>MINI CAR 1:1 RACE · 실시간 대결</h1>
+  <h1>2D SOCCER 1:1 · 실시간 축구 대결</h1>
   <div class="badge" id="connBadge">연결 대기 중</div>
 </header>
 
@@ -288,173 +205,101 @@
     <button class="btn-outline" id="copyBtn" onclick="copyInvite()" disabled>링크 복사</button>
   </div>
   <div style="display:flex; gap:6px;">
-    <button class="btn-accent" id="startBtn" onclick="startRace()" disabled>레이스 시작</button>
+    <button class="btn-accent" id="startBtn" onclick="startMatch()" disabled>경기 시작</button>
     <button class="btn-outline" onclick="startSolo()">혼자 연습</button>
   </div>
 </div>
 
-<div class="race-container">
-  <div class="track-card">
-    <canvas id="raceCanvas" width="420" height="520"></canvas>
+<div class="match-wrap">
+  <div class="scoreboard">
+    <div class="team-box">
+      <span id="leftLabel">MY (좌측 골대 공격)</span>
+      <span class="score-num" id="myScore">0</span>
+    </div>
+    <div class="clock-box" id="clockText">01:30</div>
+    <div class="team-box right">
+      <span class="score-num rival" id="oppScore">0</span>
+      <span id="rightLabel">RIVAL (우측 골대 공격)</span>
+    </div>
+  </div>
 
-    <!-- 좌(◀) | 중앙(▲/▼) | 우(▶) 3열 터치 컨트롤 패드 -->
-    <div class="touch-pad">
-      <div class="pad-btn side-steer" data-key="ArrowLeft">
-        <span>◀ 좌</span>
-        <small>왼쪽 이동</small>
+  <canvas id="soccerCanvas" width="720" height="420"></canvas>
+
+  <div class="controls-bar">
+    <div class="dpad">
+      <div></div>
+      <div class="pad-btn" data-key="ArrowUp">▲</div>
+      <div></div>
+      <div class="pad-btn" data-key="ArrowLeft">◀</div>
+      <div class="pad-btn" data-key="ArrowDown">▼</div>
+      <div class="pad-btn" data-key="ArrowRight">▶</div>
+    </div>
+    <div class="action-btns">
+      <div class="pad-btn" id="shootBtn">
+        <span>슛 / 패스</span>
+        <small>[Space / Z]</small>
       </div>
-
-      <div class="pad-center-col">
-        <div class="pad-btn" data-key="ArrowUp">
-          <span>▲ 가속</span>
-          <small>속도 증가</small>
-        </div>
-        <div class="pad-btn brake" data-key="ArrowDown">
-          <span>▼ 감속</span>
-          <small>브레이크</small>
-        </div>
-      </div>
-
-      <div class="pad-btn side-steer" data-key="ArrowRight">
-        <span>우 ▶</span>
-        <small>오른쪽 이동</small>
+      <div class="pad-btn" id="dashBtn">
+        <span>대시 / 태클</span>
+        <small>[Shift / X]</small>
       </div>
     </div>
   </div>
 
-  <div class="side-panel">
-    <div class="panel-title">실시간 레이스 현황 (목표 1,500m)</div>
-
-    <div class="legend-row">
-      <span><i class="legend-dot" style="background:#3b82f6;"></i>내 미니카</span>
-      <span><i class="legend-dot" style="background:rgba(239,68,68,0.65); border:1px dashed #ef4444;"></i>상대 고스트</span>
-    </div>
-
-    <div class="progress-wrap">
-      <div class="progress-row">
-        <div class="progress-label">
-          <span>내 미니카</span>
-          <span id="myDistText">0m / 1500m</span>
-        </div>
-        <div class="bar-bg"><div class="bar-my" id="myBar"></div></div>
-      </div>
-      <div class="progress-row">
-        <div class="progress-label">
-          <span>상대 미니카</span>
-          <span id="oppDistText">0m / 1500m</span>
-        </div>
-        <div class="bar-bg"><div class="bar-opp" id="oppBar"></div></div>
-      </div>
-    </div>
-
-    <div class="stat-row-grid">
-      <div class="stat-box">
-        <div>내 속도: <strong id="speedVal">0</strong> km/h</div>
-        <div style="margin-top:4px;">차량 충돌: <strong id="hitVal">0</strong>회</div>
-      </div>
-      <div class="stat-box">
-        <div>상대 속도: <strong id="oppSpeedVal">0</strong> km/h</div>
-        <div style="margin-top:4px;">거리 격차: <strong id="gapVal">0m</strong></div>
-      </div>
-    </div>
-
-    <div class="help-text">
-      <strong>PC 및 모바일 조작</strong><br>
-      PC 키보드 방향키(← → ↑ ↓) 또는 하단 터치 패드를 사용하세요.<br>
-      모바일에서는 양 끝 좌/우 버튼과 중앙 위/아래 속도 버튼을 동시에 조작할 수 있습니다.
-    </div>
+  <div class="help-note">
+    이동: 방향키(← ↑ ↓ →) · 슛/패스: Space/Z · 대시/태클: Shift/X (90초 동안 더 많은 골을 넣으면 승리)
   </div>
 </div>
 
-<div class="modal-bg" id="resultModal">
+<div class="modal-bg" id="endModal">
   <div class="modal-box">
-    <h2 id="resTitle">FINISH!</h2>
-    <p id="resDesc">결승선을 통과했습니다.</p>
-    <button class="btn-accent" onclick="startRace()">다시 대결하기</button>
+    <h2 id="endTitle">FULL TIME</h2>
+    <p id="endDesc">경기가 종료되었습니다.</p>
+    <button class="btn-accent" onclick="startMatch()">재경기</button>
   </div>
 </div>
 
 <script>
-const GOAL_METERS = 1500;
-const VISIBLE_RANGE_M = 110;
-const canvas = document.getElementById('raceCanvas');
+const canvas = document.getElementById('soccerCanvas');
 const ctx = canvas.getContext('2d');
 
-const ROAD_LEFT = 40;
-const ROAD_RIGHT = canvas.width - 40;
-const ROAD_WIDTH = ROAD_RIGHT - ROAD_LEFT;
-const LANE_COUNT = 4;
-const LANE_WIDTH = ROAD_WIDTH / LANE_COUNT;
+const MATCH_SECONDS = 90;
+const GOAL_TOP = 145;
+const GOAL_BOTTOM = 275;
+const GOAL_DEPTH = 28;
 
 const keys = {};
-let isRacing = false;
+let isPlaying = false;
 let isSolo = false;
+let isHost = true; // 호스트는 좌측 진영(상대 골대=우측), 게스트는 화면상 우측 골대 공격 시 좌표 반전 처리
+let timeLeft = MATCH_SECONDS;
+let myScore = 0, oppScore = 0;
 let lastTime = 0;
-let stripeOffset = 0;
+let goalBannerTimer = 0;
+let goalBannerText = '';
 
-const car = {
-  x: ROAD_LEFT + ROAD_WIDTH / 2 - 16,
-  y: canvas.height - 110,
-  vx: 0,
-  speed: 240,
-  w: 32,
-  h: 54,
-  distance: 0,
-  hits: 0,
-  invulnTimer: 0
-};
-
-let oppState = { distance: 0, speed: 0, nx: 0.5, active: false };
-let obstacles = [];
-let spawnTimer = 0;
-
-// 멀티터치 포인터 바인딩
-const activePointers = new Map();
-document.querySelectorAll('.pad-btn').forEach(btn => {
-  const keyName = btn.dataset.key;
-
-  const press = (e) => {
-    e.preventDefault();
-    btn.setPointerCapture(e.pointerId);
-    activePointers.set(e.pointerId, { keyName, btn });
-    keys[keyName] = true;
-    btn.classList.add('active');
-  };
-
-  const release = (e) => {
-    if (!activePointers.has(e.pointerId)) return;
-    const info = activePointers.get(e.pointerId);
-    activePointers.delete(e.pointerId);
-
-    let stillPressed = false;
-    activePointers.forEach(v => { if (v.keyName === info.keyName) stillPressed = true; });
-    if (!stillPressed) {
-      keys[info.keyName] = false;
-      info.btn.classList.remove('active');
-    }
-  };
-
-  btn.addEventListener('pointerdown', press);
-  btn.addEventListener('pointerup', release);
-  btn.addEventListener('pointercancel', release);
-});
+const me = { x: 220, y: 210, vx: 0, vy: 0, r: 15, dashCooldown: 0, dashTimer: 0 };
+const rival = { x: 500, y: 210, r: 15, active: false };
+const ball = { x: 360, y: 210, vx: 0, vy: 0, r: 9 };
 
 // PeerJS P2P
 let peer = null, conn = null;
 const roomParam = new URLSearchParams(window.location.search).get('room');
 
 function initPeer() {
-  const roomId = 'minicar-' + Math.random().toString(36).substring(2, 8);
-  peer = roomParam ? new Peer() : new Peer(roomId);
+  const id = 'soccer-' + Math.random().toString(36).substring(2, 8);
+  peer = roomParam ? new Peer() : new Peer(id);
 
-  peer.on('open', (id) => {
+  peer.on('open', (myId) => {
     if (!roomParam) {
-      const link = `${window.location.origin}${window.location.pathname}?room=${id}`;
+      isHost = true;
+      const link = `${window.location.origin}${window.location.pathname}?room=${myId}`;
       document.getElementById('inviteUrl').value = link;
       document.getElementById('copyBtn').disabled = false;
       setBadge('상대 초대 링크 대기 중');
     } else {
-      document.getElementById('inviteUrl').value = '상대방 방에 접속 중...';
+      isHost = false;
+      document.getElementById('inviteUrl').value = '초대 방 연결 중...';
       setBadge('상대 연결 중');
       conn = peer.connect(roomParam);
       bindConn();
@@ -472,34 +317,44 @@ function initPeer() {
 
 function bindConn() {
   conn.on('open', () => {
-    setBadge('1:1 미니카 대결 연결 완료');
+    setBadge('1:1 축구 대결 연결 완료');
     document.getElementById('startBtn').disabled = false;
     document.getElementById('inviteUrl').value = '상대방과 연결됨';
   });
 
   conn.on('data', (msg) => {
     if (msg.type === 'START') {
-      beginRace(false);
-    } else if (msg.type === 'POS') {
-      oppState.distance = msg.distance;
-      oppState.speed = msg.speed;
-      oppState.nx = typeof msg.nx === 'number' ? msg.nx : 0.5;
-      oppState.active = true;
-      updateUI();
-    } else if (msg.type === 'FINISH') {
-      endRace(false, '상대방이 먼저 1,500m 결승선을 통과했습니다.');
+      beginMatch(false);
+    } else if (msg.type === 'SYNC') {
+      rival.x = msg.x;
+      rival.y = msg.y;
+      rival.active = true;
+      // 호스트가 공과 점수 권위 보유, 게스트는 호스트의 공/점수 수신
+      if (!isHost && msg.ball) {
+        ball.x = msg.ball.x;
+        ball.y = msg.ball.y;
+        ball.vx = msg.ball.vx;
+        ball.vy = msg.ball.vy;
+      }
+      if (!isHost && typeof msg.hostScore === 'number') {
+        oppScore = msg.hostScore;
+        myScore = msg.guestScore;
+        updateScoreboard();
+      }
+    } else if (msg.type === 'KICK' && isHost) {
+      applyKickImpulse(msg.bx, msg.by, msg.power);
     }
   });
 
   conn.on('close', () => {
     setBadge('상대 연결 종료');
     document.getElementById('startBtn').disabled = true;
-    oppState.active = false;
-    isRacing = false;
+    rival.active = false;
+    isPlaying = false;
   });
 }
 
-function setBadge(txt) { document.getElementById('connBadge').innerText = txt; }
+function setBadge(t) { document.getElementById('connBadge').innerText = t; }
 
 function copyInvite() {
   const el = document.getElementById('inviteUrl');
@@ -510,249 +365,283 @@ function copyInvite() {
   setTimeout(() => btn.innerText = '링크 복사', 1500);
 }
 
-function startRace() {
+function startMatch() {
   if (conn && conn.open) {
     conn.send({ type: 'START' });
-    beginRace(false);
+    beginMatch(false);
   } else {
     startSolo();
   }
 }
 
 function startSolo() {
-  beginRace(true);
+  beginMatch(true);
 }
 
-function beginRace(solo) {
+function beginMatch(solo) {
   isSolo = solo;
-  isRacing = true;
-  car.x = ROAD_LEFT + ROAD_WIDTH / 2 - car.w / 2;
-  car.y = canvas.height - 110;
-  car.vx = 0;
-  car.speed = 260;
-  car.distance = 0;
-  car.hits = 0;
-  car.invulnTimer = 0;
-  oppState = { distance: 0, speed: 0, nx: 0.5, active: !solo };
-  obstacles = [];
-  spawnTimer = 0;
-  document.getElementById('resultModal').style.display = 'none';
+  isPlaying = true;
+  timeLeft = MATCH_SECONDS;
+  myScore = 0;
+  oppScore = 0;
+  goalBannerTimer = 0;
+  rival.active = !solo;
+  document.getElementById('endModal').style.display = 'none';
+  resetPositions();
+  updateScoreboard();
   lastTime = performance.now();
   requestAnimationFrame(loop);
 }
 
-function spawnObstacle() {
-  const lane = Math.floor(Math.random() * LANE_COUNT);
-  const w = 32;
-  const h = Math.random() < 0.25 ? 74 : 52;
-  const x = ROAD_LEFT + lane * LANE_WIDTH + (LANE_WIDTH - w) / 2;
-  const relSpeed = 80 + Math.random() * 110;
-  const colors = ['#f59e0b', '#10b981', '#a855f7', '#ec4899', '#64748b'];
-  const color = colors[Math.floor(Math.random() * colors.length)];
+function resetPositions() {
+  me.x = isHost ? 220 : 500;
+  me.y = canvas.height / 2;
+  me.vx = 0; me.vy = 0;
+  rival.x = isHost ? 500 : 220;
+  rival.y = canvas.height / 2;
+  ball.x = canvas.width / 2;
+  ball.y = canvas.height / 2;
+  ball.vx = 0;
+  ball.vy = 0;
+}
 
-  obstacles.push({
-    x, y: -h - 10, w, h,
-    relSpeed,
-    color,
-    driftVx: (Math.random() < 0.25) ? (Math.random() < 0.5 ? -35 : 35) : 0
-  });
+function triggerDash() {
+  if (!isPlaying || me.dashCooldown > 0) return;
+  me.dashTimer = 0.18;
+  me.dashCooldown = 1.2;
+}
+
+function triggerShootOrPass() {
+  if (!isPlaying) return;
+  const dx = ball.x - me.x;
+  const dy = ball.y - me.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist <= me.r + ball.r + 18) {
+    const len = dist || 1;
+    // 이동 방향이 있으면 그쪽으로, 없으면 상대 골대 방향으로 슛
+    let dirX = dx / len;
+    let dirY = dy / len;
+    if (keys['ArrowLeft'] || keys['ArrowRight'] || keys['ArrowUp'] || keys['ArrowDown']) {
+      const ix = (keys['ArrowRight'] ? 1 : 0) - (keys['ArrowLeft'] ? 1 : 0);
+      const iy = (keys['ArrowDown'] ? 1 : 0) - (keys['ArrowUp'] ? 1 : 0);
+      const ilen = Math.hypot(ix, iy) || 1;
+      dirX = ix / ilen;
+      dirY = iy / ilen;
+    } else {
+      const targetGoalX = isHost ? canvas.width - 20 : 20;
+      const gdx = targetGoalX - ball.x;
+      const gdy = (canvas.height / 2) - ball.y;
+      const glen = Math.hypot(gdx, gdy) || 1;
+      dirX = gdx / glen;
+      dirY = gdy / glen;
+    }
+
+    const power = 480;
+    if (isHost || isSolo) {
+      applyKickImpulse(dirX, dirY, power);
+    } else if (conn && conn.open) {
+      conn.send({ type: 'KICK', bx: dirX, by: dirY, power });
+    }
+  }
+}
+
+function applyKickImpulse(dirX, dirY, power) {
+  ball.vx = dirX * power;
+  ball.vy = dirY * power;
 }
 
 function update(dt) {
-  const accelRate = 260;
-  const minSpeed = 120;
-  const maxSpeed = 540;
-
-  if (keys['ArrowUp']) car.speed += accelRate * dt;
-  else if (keys['ArrowDown']) car.speed -= accelRate * 1.2 * dt;
-  else car.speed += (260 - car.speed) * 2.5 * dt;
-
-  car.speed = Math.max(minSpeed, Math.min(maxSpeed, car.speed));
-
-  const targetVx = (keys['ArrowLeft'] ? -280 : 0) + (keys['ArrowRight'] ? 280 : 0);
-  if (targetVx !== 0) {
-    car.vx += (targetVx - car.vx) * 12 * dt;
-  } else {
-    car.vx *= Math.pow(0.0015, dt);
-    if (Math.abs(car.vx) < 2) car.vx = 0;
+  timeLeft = Math.max(0, timeLeft - dt);
+  if (timeLeft <= 0) {
+    finishMatch();
+    return;
   }
 
-  car.x += car.vx * dt;
-  if (car.x < ROAD_LEFT + 4) { car.x = ROAD_LEFT + 4; car.vx = 0; }
-  if (car.x + car.w > ROAD_RIGHT - 4) { car.x = ROAD_RIGHT - 4 - car.w; car.vx = 0; }
-
-  car.distance += car.speed * 0.08 * dt;
-  stripeOffset = (stripeOffset + car.speed * dt) % 60;
-
-  if (car.invulnTimer > 0) car.invulnTimer -= dt;
-
-  spawnTimer -= dt;
-  if (spawnTimer <= 0) {
-    spawnObstacle();
-    spawnTimer = Math.max(0.28, 0.72 - (car.speed - 200) * 0.0008);
+  if (goalBannerTimer > 0) {
+    goalBannerTimer -= dt;
   }
 
-  for (let i = obstacles.length - 1; i >= 0; i--) {
-    const ob = obstacles[i];
-    ob.y += (car.speed * 0.65 + ob.relSpeed * 0.35) * dt;
-    ob.x += ob.driftVx * dt;
-    if (ob.x < ROAD_LEFT + 4 || ob.x + ob.w > ROAD_RIGHT - 4) ob.driftVx *= -1;
+  if (me.dashCooldown > 0) me.dashCooldown -= dt;
+  if (me.dashTimer > 0) me.dashTimer -= dt;
 
-    const hit =
-      car.x < ob.x + ob.w - 3 &&
-      car.x + car.w > ob.x + 3 &&
-      car.y < ob.y + ob.h - 3 &&
-      car.y + car.h > ob.y + 3;
+  const ix = (keys['ArrowRight'] ? 1 : 0) - (keys['ArrowLeft'] ? 1 : 0);
+  const iy = (keys['ArrowDown'] ? 1 : 0) - (keys['ArrowUp'] ? 1 : 0);
+  const ilen = Math.hypot(ix, iy) || 1;
+  const baseSpeed = me.dashTimer > 0 ? 390 : 210;
 
-    if (hit && car.invulnTimer <= 0) {
-      car.hits += 1;
-      car.speed = Math.max(minSpeed, car.speed * 0.55);
-      car.vx = (car.x + car.w / 2 < ob.x + ob.w / 2) ? -140 : 140;
-      car.invulnTimer = 0.8;
-      obstacles.splice(i, 1);
-      continue;
+  me.vx = ix !== 0 ? (ix / ilen) * baseSpeed : me.vx * Math.pow(0.001, dt);
+  me.vy = iy !== 0 ? (iy / ilen) * baseSpeed : me.vy * Math.pow(0.001, dt);
+
+  me.x = Math.max(24 + me.r, Math.min(canvas.width - 24 - me.r, me.x + me.vx * dt));
+  me.y = Math.max(24 + me.r, Math.min(canvas.height - 24 - me.r, me.y + me.vy * dt));
+
+  // 선수-공 접촉 밀어내기
+  const dx = ball.x - me.x;
+  const dy = ball.y - me.y;
+  const dist = Math.hypot(dx, dy);
+  const minDist = me.r + ball.r;
+  if (dist < minDist && dist > 0) {
+    const nx = dx / dist;
+    const ny = dy / dist;
+    ball.x = me.x + nx * (minDist + 1);
+    ball.y = me.y + ny * (minDist + 1);
+    const kickBoost = me.dashTimer > 0 ? 360 : 190;
+    ball.vx = nx * kickBoost + me.vx * 0.6;
+    ball.vy = ny * kickBoost + me.vy * 0.6;
+  }
+
+  // 호스트 또는 연습 모드에서 공 물리 및 골 판정 처리
+  if (isHost || isSolo) {
+    ball.x += ball.vx * dt;
+    ball.y += ball.vy * dt;
+    ball.vx *= Math.pow(0.28, dt);
+    ball.vy *= Math.pow(0.28, dt);
+
+    // 상하 터치라인 반사
+    if (ball.y - ball.r < 24) { ball.y = 24 + ball.r; ball.vy = Math.abs(ball.vy) * 0.8; }
+    if (ball.y + ball.r > canvas.height - 24) { ball.y = canvas.height - 24 - ball.r; ball.vy = -Math.abs(ball.vy) * 0.8; }
+
+    const inGoalY = ball.y > GOAL_TOP && ball.y < GOAL_BOTTOM;
+
+    // 우측 골대 득점 (호스트 기준 상대 골대)
+    if (inGoalY && ball.x + ball.r > canvas.width - 24) {
+      if (isHost) myScore += 1;
+      goalBannerText = 'GOAL! 좌측 득점!';
+      goalBannerTimer = 1.4;
+      resetPositions();
+      updateScoreboard();
+    } else if (!inGoalY && ball.x + ball.r > canvas.width - 24) {
+      ball.x = canvas.width - 24 - ball.r;
+      ball.vx = -Math.abs(ball.vx) * 0.8;
     }
 
-    if (ob.y > canvas.height + 80) {
-      obstacles.splice(i, 1);
+    // 좌측 골대 득점 (호스트 기준 내 골대)
+    if (inGoalY && ball.x - ball.r < 24) {
+      if (isHost) oppScore += 1;
+      goalBannerText = 'GOAL! 우측 득점!';
+      goalBannerTimer = 1.4;
+      resetPositions();
+      updateScoreboard();
+    } else if (!inGoalY && ball.x - ball.r < 24) {
+      ball.x = 24 + ball.r;
+      ball.vx = Math.abs(ball.vx) * 0.8;
     }
   }
 
   if (!isSolo && conn && conn.open) {
-    const nx = (car.x - ROAD_LEFT) / Math.max(1, (ROAD_WIDTH - car.w));
     conn.send({
-      type: 'POS',
-      distance: Math.floor(car.distance),
-      speed: Math.round(car.speed * 0.45),
-      nx: Math.max(0, Math.min(1, nx))
+      type: 'SYNC',
+      x: me.x,
+      y: me.y,
+      ball: isHost ? { x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy } : null,
+      hostScore: isHost ? myScore : undefined,
+      guestScore: isHost ? oppScore : undefined
     });
   }
 
-  if (car.distance >= GOAL_METERS) {
-    car.distance = GOAL_METERS;
-    if (!isSolo && conn && conn.open) conn.send({ type: 'FINISH' });
-    endRace(true, isSolo ? `${car.hits}회 충돌로 1,500m 완주!` : '상대보다 먼저 1,500m 결승선을 통과했습니다!');
-  }
-
-  updateUI();
+  updateScoreboard();
 }
 
-function drawMiniCar(x, y, w, h, bodyColor, isMine) {
-  ctx.fillStyle = bodyColor;
-  ctx.fillRect(x, y, w, h);
-
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(x + 5, y + 10, w - 10, h - 22);
-
-  ctx.fillStyle = '#fef08a';
-  ctx.fillRect(x + 3, y, 6, 4);
-  ctx.fillRect(x + w - 9, y, 6, 4);
-
-  if (isMine) {
-    ctx.strokeStyle = '#60a5fa';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x - 1, y - 1, w + 2, h + 2);
-  }
-}
-
-function drawRivalGhost() {
-  if (isSolo || !oppState.active) return;
-
-  const diffM = oppState.distance - car.distance;
-  const oppX = ROAD_LEFT + oppState.nx * (ROAD_WIDTH - car.w);
-  const pxPerMeter = (canvas.height * 0.75) / VISIBLE_RANGE_M;
-  const rawY = car.y - diffM * pxPerMeter;
-
-  if (rawY >= -car.h && rawY <= canvas.height + 10) {
-    ctx.save();
-    ctx.globalAlpha = 0.55;
-    ctx.fillStyle = '#ef4444';
-    ctx.fillRect(oppX, rawY, car.w, car.h);
-
-    ctx.strokeStyle = '#fca5a5';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([4, 3]);
-    ctx.strokeRect(oppX, rawY, car.w, car.h);
-    ctx.setLineDash([]);
-
-    ctx.globalAlpha = 0.95;
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 10px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('RIVAL', oppX + car.w / 2, rawY - 4);
-    ctx.restore();
+function finishMatch() {
+  isPlaying = false;
+  document.getElementById('endModal').style.display = 'flex';
+  const title = document.getElementById('endTitle');
+  const desc = document.getElementById('endDesc');
+  if (isSolo) {
+    title.innerText = '연습 종료';
+    desc.innerText = `총 ${myScore}골을 기록했습니다.`;
+  } else if (myScore > oppScore) {
+    title.innerText = 'VICTORY · 승리';
+    desc.innerText = `${myScore} : ${oppScore}로 승리했습니다!`;
+  } else if (myScore < oppScore) {
+    title.innerText = 'DEFEAT · 패배';
+    desc.innerText = `${myScore} : ${oppScore}로 아쉽게 패배했습니다.`;
   } else {
-    const isAhead = diffM > 0;
-    const badgeY = isAhead ? 12 : canvas.height - 32;
-    const label = `RIVAL ${diffM >= 0 ? '+' : ''}${Math.round(diffM)}m`;
-
-    ctx.save();
-    ctx.fillStyle = 'rgba(220, 38, 38, 0.9)';
-    ctx.fillRect(oppX - 18, badgeY, car.w + 36, 20);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 10px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(label, oppX + car.w / 2, badgeY + 13);
-    ctx.restore();
+    title.innerText = 'DRAW · 무승부';
+    desc.innerText = `${myScore} : ${oppScore} 동점으로 종료되었습니다.`;
   }
+}
+
+function updateScoreboard() {
+  document.getElementById('myScore').innerText = myScore;
+  document.getElementById('oppScore').innerText = oppScore;
+  const sec = Math.ceil(timeLeft);
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  document.getElementById('clockText').innerText = `${m}:${s}`;
 }
 
 function render() {
-  ctx.fillStyle = '#334155';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(ROAD_LEFT, 0, ROAD_WIDTH, canvas.height);
+  // 잔디 스트라이프
+  const stripeW = (canvas.width - 48) / 10;
+  for (let i = 0; i < 10; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#166534' : '#15803d';
+    ctx.fillRect(24 + i * stripeW, 24, stripeW, canvas.height - 48);
+  }
 
-  ctx.strokeStyle = '#94a3b8';
+  // 터치라인 및 센터서클
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
   ctx.lineWidth = 2;
-  ctx.setLineDash([24, 36]);
-  ctx.lineDashOffset = -stripeOffset;
-  for (let i = 1; i < LANE_COUNT; i++) {
-    const lx = ROAD_LEFT + i * LANE_WIDTH;
+  ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
+
+  ctx.beginPath();
+  ctx.moveTo(canvas.width / 2, 24);
+  ctx.lineTo(canvas.width / 2, canvas.height - 24);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(canvas.width / 2, canvas.height / 2, 55, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 좌우 골대
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.fillRect(24 - GOAL_DEPTH, GOAL_TOP, GOAL_DEPTH, GOAL_BOTTOM - GOAL_TOP);
+  ctx.strokeRect(24 - GOAL_DEPTH, GOAL_TOP, GOAL_DEPTH, GOAL_BOTTOM - GOAL_TOP);
+
+  ctx.fillRect(canvas.width - 24, GOAL_TOP, GOAL_DEPTH, GOAL_BOTTOM - GOAL_TOP);
+  ctx.strokeRect(canvas.width - 24, GOAL_TOP, GOAL_DEPTH, GOAL_BOTTOM - GOAL_TOP);
+
+  // 공
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // 상대 선수
+  if (!isSolo && rival.active) {
+    ctx.fillStyle = '#ef4444';
     ctx.beginPath();
-    ctx.moveTo(lx, 0);
-    ctx.lineTo(lx, canvas.height);
+    ctx.arc(rival.x, rival.y, rival.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
     ctx.stroke();
   }
-  ctx.setLineDash([]);
 
-  drawRivalGhost();
+  // 내 선수
+  ctx.fillStyle = '#3b82f6';
+  ctx.beginPath();
+  ctx.arc(me.x, me.y, me.r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
 
-  obstacles.forEach(ob => {
-    drawMiniCar(ob.x, ob.y, ob.w, ob.h, ob.color, false);
-  });
-
-  if (car.invulnTimer <= 0 || Math.floor(car.invulnTimer * 16) % 2 === 0) {
-    drawMiniCar(car.x, car.y, car.w, car.h, '#3b82f6', true);
+  if (goalBannerTimer > 0) {
+    ctx.fillStyle = 'rgba(15, 28, 54, 0.85)';
+    ctx.fillRect(canvas.width / 2 - 140, canvas.height / 2 - 30, 280, 60);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(goalBannerText, canvas.width / 2, canvas.height / 2 + 8);
   }
-}
-
-function updateUI() {
-  const myM = Math.floor(car.distance);
-  const oppM = Math.floor(oppState.distance);
-  document.getElementById('myDistText').innerText = `${myM}m / ${GOAL_METERS}m`;
-  document.getElementById('oppDistText').innerText = `${oppM}m / ${GOAL_METERS}m`;
-  document.getElementById('myBar').style.width = `${Math.min(100, (myM / GOAL_METERS) * 100)}%`;
-  document.getElementById('oppBar').style.width = `${Math.min(100, (oppM / GOAL_METERS) * 100)}%`;
-
-  document.getElementById('speedVal').innerText = Math.round(car.speed * 0.45);
-  document.getElementById('hitVal').innerText = car.hits;
-  document.getElementById('oppSpeedVal').innerText = oppState.speed;
-
-  const diff = myM - oppM;
-  document.getElementById('gapVal').innerText = diff >= 0 ? `+${diff}m 선두` : `${diff}m 뒤처짐`;
-}
-
-function endRace(won, desc) {
-  if (!isRacing) return;
-  isRacing = false;
-  document.getElementById('resultModal').style.display = 'flex';
-  document.getElementById('resTitle').innerText = isSolo ? '완주 성공' : (won ? 'VICTORY · 승리' : 'DEFEAT · 패배');
-  document.getElementById('resDesc').innerText = desc;
 }
 
 function loop(now) {
-  if (!isRacing) return;
+  if (!isPlaying) return;
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
   update(dt);
@@ -760,14 +649,52 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
+// 키보드 입력
 document.addEventListener('keydown', e => {
-  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
     e.preventDefault();
   }
   keys[e.key] = true;
+  if (e.code === 'Space' || e.key.toLowerCase() === 'z') triggerShootOrPass();
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.key.toLowerCase() === 'x') triggerDash();
 });
 document.addEventListener('keyup', e => {
   keys[e.key] = false;
+});
+
+// 모바일 방향 패드 멀티터치
+const activePointers = new Map();
+document.querySelectorAll('.dpad .pad-btn').forEach(btn => {
+  const keyName = btn.dataset.key;
+  btn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    btn.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { keyName, btn });
+    keys[keyName] = true;
+    btn.classList.add('active');
+  });
+  const release = e => {
+    if (!activePointers.has(e.pointerId)) return;
+    const info = activePointers.get(e.pointerId);
+    activePointers.delete(e.pointerId);
+    let held = false;
+    activePointers.forEach(v => { if (v.keyName === info.keyName) held = true; });
+    if (!held) {
+      keys[info.keyName] = false;
+      info.btn.classList.remove('active');
+    }
+  };
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+});
+
+document.getElementById('shootBtn').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  triggerShootOrPass();
+});
+document.getElementById('dashBtn').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  triggerDash();
 });
 
 initPeer();
