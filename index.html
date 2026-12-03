@@ -16,12 +16,48 @@ h1{font-size:clamp(32px,7vw,62px);line-height:1.02;letter-spacing:-2px;margin:12
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.hide{display:none!important}.wide{width:100%}.tiny{font-size:12px;color:var(--muted)}.notice{background:#101a34;border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--muted);font-size:13px;line-height:1.55}
 .players{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.player{background:#121c39;border:1px solid var(--line);border-radius:15px;padding:12px;text-align:center;min-width:0}.avatar{font-size:27px}.pname{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:5px 0}.team{font-size:11px;color:var(--cyan)}.status{font-size:11px;color:var(--green)}
 .headline{display:flex;justify-content:space-between;align-items:center;gap:10px}.scoreboard{display:flex;gap:8px;flex-wrap:wrap}.score{background:#121c39;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:13px}.score b{color:var(--yellow);font-size:17px;margin-left:5px}
-.gamearea{min-height:300px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:22px 8px}.gameemoji{font-size:56px}.game-title{font-size:clamp(25px,5vw,40px);font-weight:950;margin:8px 0}.game-desc{color:var(--muted);margin-bottom:18px}.bigbutton{font-size:23px;padding:22px 30px;min-width:min(280px,90%);border-radius:20px}.target{font-size:clamp(36px,10vw,76px);font-weight:950;letter-spacing:5px;color:var(--yellow);margin:12px}.timer{font-size:34px;font-weight:900;color:var(--cyan);font-variant-numeric:tabular-nums}.answer{display:flex;gap:8px;max-width:430px;width:100%;margin:12px auto}.answer input{flex:1;min-width:0;border-radius:13px;padding:14px;background:#111a35;border:1px solid var(--line);color:white;text-align:center;font-size:20px}
+.gamearea{min-height:300px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:22px 8px}.gameemoji{font-size:56px}.game-title{font-size:clamp(25px,5vw,40px);font-weight:950;margin:8px 0}.game-desc{color:var(--muted);margin-bottom:18px}.bigbutton{font-size:23px;padding:22px 30px;min-width:min(280px,90%);border-radius:20px}.target{font-size:clamp(36px,10vw,76px);font-weight:950;letter-spacing:5px;color:var(--yellow);margin:12px}.timer{font-size:34px;font-weight:900;color:var(--cyan);font-variant-numeric:tabular-nums}.answer{display:flex;gap:8px;max-width:430px;width:100%;margin:12px auto}.answer input{flex:1;min-width:0;border-radius:13px;padding:14px;background:#111a35;border:1px solid var(--line);color:white;text-align:center;font-size:20px;min-height:52px}
 .padgrid{display:grid;grid-template-columns:repeat(2,100px);gap:10px;margin:14px auto}.pad{height:88px;border-radius:18px;border:3px solid #ffffff30}.pad:nth-child(1){background:#ff6c82}.pad:nth-child(2){background:#4ec8a4}.pad:nth-child(3){background:#6689ff}.pad:nth-child(4){background:#f2bf4d}.pad.active{filter:brightness(1.6);outline:4px solid white}
 .tapzone{width:min(280px,80vw);height:160px;border-radius:25px;font-size:25px;background:linear-gradient(135deg,#ff7eaa,#ffbf5e);box-shadow:0 10px 0 #a64b69;color:#2b1730}
-.shape-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(520px,100%);margin:14px auto}.shape-option{background:#26385d;color:white;border:1px solid #52658f;border-radius:16px;min-height:92px;padding:12px;font-size:25px}.shape-option:active{outline:3px solid var(--yellow)}.shape-svg{width:78px;height:78px;display:block;margin:auto}.resultlist{width:100%;max-width:540px;text-align:left}.resultrow{display:flex;justify-content:space-between;padding:12px;border-bottom:1px solid var(--line)}.winner{color:var(--yellow);font-size:24px;font-weight:950}
+.shape-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(520px,100%);margin:14px auto}.shape-option{background:#26385d;color:white;border:1px solid #52658f;border-radius:16px;min-height:104px;padding:12px;font-size:25px;touch-action:manipulation}.shape-option:active{outline:3px solid var(--yellow)}.shape-svg{width:78px;height:78px;display:block;margin:auto}.resultlist{width:100%;max-width:540px;text-align:left}.resultrow{display:flex;justify-content:space-between;padding:12px;border-bottom:1px solid var(--line)}.winner{color:var(--yellow);font-size:24px;font-weight:950}
 .footer{text-align:center;color:#7180a6;font-size:11px;margin-top:28px}
-@media(max-width:650px){.wrap{padding:15px 12px 35px}.grid{grid-template-columns:1fr}.players{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:16px}.top{margin-bottom:10px}.hero{padding:14px 0 20px}.headline{align-items:flex-start;flex-direction:column}}
+@media(max-width:650px){
+ .wrap{width:100%;padding:calc(12px + env(safe-area-inset-top)) 10px calc(24px + env(safe-area-inset-bottom))}
+ .grid{grid-template-columns:1fr;gap:10px}
+ .players{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .card{padding:14px;border-radius:18px}
+ .top{margin-bottom:10px;flex-wrap:wrap}
+ .hero{padding:12px 0 18px}
+ .headline{align-items:flex-start;flex-direction:column}
+ .gamearea{min-height:260px;padding:16px 2px}
+ .gameemoji{font-size:42px}
+ .target{font-size:clamp(34px,11vw,58px);letter-spacing:2px;overflow-wrap:anywhere}
+ .answer{gap:7px}
+ .answer input{font-size:18px;padding:12px 8px;min-width:0}
+ .answer button{padding:12px 13px;white-space:nowrap}
+ .shape-options{gap:8px}
+ .shape-option{min-height:88px;padding:8px}
+ .shape-svg{width:min(68px,17vw);height:min(68px,17vw)}
+ .scoreboard{width:100%}
+ .score{flex:1;min-width:calc(50% - 8px);text-align:center}
+ button{min-height:46px;touch-action:manipulation}
+ .field input,.field select{min-height:48px;font-size:16px}
+}
+@media(max-width:380px){
+ .wrap{padding-left:8px;padding-right:8px}
+ .card{padding:12px}
+ .shape-option{min-height:76px}
+ .shape-svg{width:56px;height:56px}
+ .answer{flex-direction:column}
+ .answer button{width:100%}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .wrap{padding-top:8px;padding-bottom:16px}
+ .gamearea{min-height:180px;padding:8px}
+ .gameemoji{font-size:32px}
+ .target{font-size:clamp(28px,7vh,48px);margin:6px}
+ .shape-svg{width:54px;height:54px}
+}
 </style>
 </head>
 <body>
@@ -239,7 +275,7 @@ function renderGame(){
  if(state.phase==='playing'){
   html+=`<div class="tiny">문제 ${state.round} · 총 ${state.totalQuestions}문제</div>`;
   if(isShape){html+=`<div class="notice">${esc(state.prompt||'도형의 규칙을 찾아보세요.')}</div><div style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0">${state.visual||''}</div><div class="shape-options">${(state.choices||[]).map((c,i)=>`<button class="shape-option" onclick="window.submitAnswerValue('${i}')">${c}</button>`).join('')}</div>`;}
-  else{html+=`<div class="target">${esc(state.question)} = ?</div><div class="answer"><input id="mathAnswer" inputmode="numeric" type="number" placeholder="정답"/><button onclick="window.submitAnswer('mathAnswer')">정답 제출</button></div>`;}
+  else{html+=`<div class="target">${esc(state.question)} = ?</div><form class="answer" id="mathAnswerForm"><input id="mathAnswer" name="answer" inputmode="numeric" type="text" pattern="-?[0-9]*" autocomplete="off" enterkeyhint="done" placeholder="정답" aria-label="정답 입력"/><button type="submit">정답 제출</button></form>`;}
   if(me.detail==='다시 도전')html+=`<div class="notice">아쉽습니다! 다시 도전하세요.</div>`;
   html+=`<div class="tiny">아직 정답자가 없습니다. 먼저 맞혀보세요!</div>`;
  }else if(state.phase==='results'){
@@ -248,7 +284,20 @@ function renderGame(){
  }
  area.innerHTML=html;
 }
-window.submitAnswer=id=>{const el=$(id);if(el&&el.value.trim()&&state?.phase==='playing')send({type:'action',value:el.value.trim()})};window.submitAnswerValue=value=>{if(state?.phase==='playing')send({type:'action',value:String(value)})};
+window.submitAnswer=id=>{const el=$(id);if(el&&el.value.trim()&&state?.phase==='playing')send({type:'action',value:el.value.trim()})};
+window.submitAnswerValue=value=>{if(state?.phase==='playing')send({type:'action',value:String(value)})};
+document.addEventListener('submit',e=>{
+ if(e.target&&e.target.id==='mathAnswerForm'){
+  e.preventDefault();
+  window.submitAnswer('mathAnswer');
+ }
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&e.target&&e.target.id==='mathAnswer'){
+  e.preventDefault();
+  window.submitAnswer('mathAnswer');
+ }
+});
 async function share(){const link=$('inviteLink').value;if(!link)return;try{if(navigator.share)await navigator.share({title:'미니게임 올림픽',text:'같이 게임하자! 초대 링크로 들어와.',url:link});else{await navigator.clipboard.writeText(link);alert('초대 링크를 복사했습니다. 카카오톡에 붙여넣어 주세요!')}}catch(e){try{await navigator.clipboard.writeText(link);alert('초대 링크를 복사했습니다.')}catch(_){prompt('아래 링크를 복사해 주세요.',link)}}}
 function leave(){if(conn){conn.close();conn=null}if(peer){peer.destroy();peer=null}clearTimeout(hostTimer);clearInterval(localTimer);state=null;joined=false;isHost=false;show('home');setBadge('온라인 파티게임')}
 function requestAgain(){if(isHost){state.phase='lobby';state.round=0;state.players.forEach(p=>{p.score=0;p.submitted=false;p.connected=true});broadcast();show('lobby')}else alert('다시 경기를 시작하려면 방장이 시작 버튼을 눌러야 합니다.')}
